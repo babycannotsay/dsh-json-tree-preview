@@ -32,7 +32,7 @@ window.__ModuleLoader__.load({
     const NS = 'jsonTreePreview';
     const C = 'dsh-json-tree';
     const ROW_H = 20;
-    const OVERSCAN = 10;
+    const OVERSCAN = 30;
     const FALLBACK_ROWS = 60;
     const EXTENSIONS = ['json', 'jsonc', 'json5'];
 
@@ -70,6 +70,7 @@ window.__ModuleLoader__.load({
 .${C}-key{color:var(--dsw-alias-brand-primary)}
 .${C}-index{color:var(--dsw-alias-state-idle-primary);font-variant-numeric:tabular-nums}
 .${C}-punct{color:var(--dsw-alias-label-secondary)}
+.${C}-brace{color:color-mix(in srgb,var(--dsw-alias-brand-primary) 52%,var(--dsw-alias-label-tertiary));font-weight:500}
 .${C}-colon{color:var(--dsw-alias-label-secondary);margin-right:2px}
 .${C}-count{display:inline-block;align-self:center;margin:0 4px;padding:0 5px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:10px;line-height:15px;font-variant-numeric:tabular-nums;vertical-align:baseline}
 .${C}-preview{color:var(--dsw-alias-label-secondary);opacity:.72;margin-left:4px}
@@ -372,6 +373,11 @@ window.__ModuleLoader__.load({
         if (!open) return;
         const children = node.childIds;
         for (let i = 0; i < children.length; i++) walk(children[i]);
+        if (children.length > 0) {
+          const parent = node.parentId >= 0 ? tree.nodes[node.parentId] : null;
+          const comma = !!parent && parent.childIds[parent.childIds.length - 1] !== node.id;
+          rows.push({ id: 'close:' + node.id, isClose: true, closeOf: node, depth: node.depth, comma });
+        }
       };
       walk(tree.rootId);
       return rows;
@@ -519,16 +525,17 @@ window.__ModuleLoader__.load({
     }
 
     const Row = React.memo(function JsonTreeRow({
-      node, open, matched, activeMatch, selected, onToggle, onSelect, copyLabel,
+      node, open, matched, activeMatch, selected, onToggle, onSelect, copyLabel, comma,
     }) {
       const branch = isContainer(node);
+      const expandable = branch && node.childCount > 0;
       const guides = node.depth > 0
         ? h('span', {
           className: C + '-guides',
           style: { left: '10px', width: node.depth * 14 + 'px' },
         })
         : null;
-      const marker = h('span', { className: C + '-chev', 'aria-hidden': true }, branch ? chevron() : null);
+      const marker = h('span', { className: C + '-chev', 'aria-hidden': true }, expandable ? chevron() : null);
       const select = (event) => {
         if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
         if (typeof onSelect === 'function') onSelect(node.id);
@@ -563,15 +570,25 @@ window.__ModuleLoader__.load({
             h('span', { key: 'c', className: C + '-colon' }, ':'),
           ];
       let body;
+      const commaSpan = comma
+        ? h('span', { key: 'm', className: C + '-punct' }, ',')
+        : null;
       if (branch) {
         const bracket = node.kind === 'array' ? ['[', ']'] : ['{', '}'];
-        if (open) {
-          body = [h('span', { key: 'b', className: C + '-punct' }, bracket[0])];
+        if (!expandable) {
+          body = [
+            h('span', { key: 'b', className: C + '-punct ' + C + '-brace' }, bracket[0]),
+            h('span', { key: 'e', className: C + '-punct ' + C + '-brace' }, bracket[1]),
+            commaSpan,
+          ];
+        } else if (open) {
+          body = [h('span', { key: 'b', className: C + '-punct ' + C + '-brace' }, bracket[0])];
         } else {
           body = [
-            h('span', { key: 'b', className: C + '-punct' }, bracket[0]),
+            h('span', { key: 'b', className: C + '-punct ' + C + '-brace' }, bracket[0]),
             h('span', { key: 'd', className: C + '-punct' }, '…'),
-            h('span', { key: 'e', className: C + '-punct' }, bracket[1]),
+            h('span', { key: 'e', className: C + '-punct ' + C + '-brace' }, bracket[1]),
+            commaSpan,
             h('span', { key: 'n', className: C + '-count' }, String(node.childCount)),
             node.childCount > 0
               ? h('span', { key: 'p', className: C + '-preview' }, node.preview)
@@ -586,13 +603,14 @@ window.__ModuleLoader__.load({
             'data-kind': node.kind,
             title: node.kind === 'string' ? node.value : undefined,
           }, primitiveText(node)),
+          commaSpan,
         ];
       }
       return h('div', {
         className: C + '-row',
         'data-depth': node.depth,
-        'data-branch': branch ? 'true' : 'false',
-        'data-open': open ? 'true' : 'false',
+        'data-branch': expandable ? 'true' : 'false',
+        'data-open': expandable && open ? 'true' : 'false',
         'data-match': matched ? 'true' : 'false',
         'data-active': activeMatch ? 'true' : 'false',
         'data-selected': selected ? 'true' : 'false',
@@ -600,11 +618,11 @@ window.__ModuleLoader__.load({
         'data-rid': node.id,
         role: 'treeitem',
         'aria-level': node.depth + 1,
-        'aria-expanded': branch ? (open ? 'true' : 'false') : undefined,
-        tabIndex: branch ? 0 : -1,
+        'aria-expanded': expandable ? (open ? 'true' : 'false') : undefined,
+        tabIndex: expandable ? 0 : -1,
         style: { paddingLeft: 10 + node.depth * 14 + 'px' },
-        onClick: branch ? () => onToggle(node.id) : undefined,
-        onKeyDown: branch
+        onClick: expandable ? () => onToggle(node.id) : undefined,
+        onKeyDown: expandable
           ? (event) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault();
@@ -613,6 +631,26 @@ window.__ModuleLoader__.load({
           }
           : undefined,
       }, guides, marker, label, h('span', { className: C + '-value', onClick: select }, body), copyButton, h('span', { className: C + '-fill' }));
+    });
+
+    const CloseRow = React.memo(function JsonTreeClose({ node }) {
+      const guides = node.depth > 0
+        ? h('span', {
+          className: C + '-guides',
+          style: { left: '10px', width: node.depth * 14 + 'px' },
+        })
+        : null;
+      const bracket = (node.closeOf.kind === 'array' ? ']' : '}') + (node.comma ? ',' : '');
+      return h('div', {
+        className: C + '-row',
+        'data-depth': node.depth,
+        'data-branch': 'false',
+        'data-close': 'true',
+        'data-rid': node.id,
+        'aria-hidden': 'true',
+        role: 'presentation',
+        style: { paddingLeft: 10 + node.depth * 14 + 18 + 'px' },
+      }, guides, h('span', { className: C + '-punct ' + C + '-brace' }, bracket));
     });
 
     /* ------------------------------------------------------------------- body */
@@ -649,6 +687,7 @@ window.__ModuleLoader__.load({
       const [range, setRange] = useState({ start: 0, end: FALLBACK_ROWS });
       const scrollEl = useRef(null);
       const rowsRef = useRef([]);
+      const frameRef = useRef(0);
       const searchRef = useRef(null);
       const storageKey = STORE_PREFIX + (typeof props.path === 'string' && props.path
         ? props.path
@@ -760,6 +799,24 @@ window.__ModuleLoader__.load({
         if (typeof scrollportRef === 'function') scrollportRef(el);
       }, [scrollportRef]);
 
+      const scheduleScroll = useCallback(() => {
+        if (typeof requestAnimationFrame !== 'function') {
+          computeRange();
+          return;
+        }
+        if (frameRef.current) return;
+        frameRef.current = requestAnimationFrame(() => {
+          frameRef.current = 0;
+          computeRange();
+        });
+      }, [computeRange]);
+
+      useEffect(() => () => {
+        if (frameRef.current && typeof cancelAnimationFrame === 'function') {
+          cancelAnimationFrame(frameRef.current);
+        }
+      }, []);
+
       useEffect(() => {
         computeRange();
       }, [rows, computeRange]);
@@ -870,24 +927,28 @@ window.__ModuleLoader__.load({
         const start = Math.max(0, Math.min(range.start, Math.max(0, total - 1)));
         const end = Math.max(start, Math.min(range.end, total));
         const shown = rows.slice(start, end);
-        const children = shown.map((node) => h(Row, {
-          key: node.id,
-          node,
-          open: filterOpen ? filterOpen.has(node.id) : expanded.has(node.id),
-          matched: matches ? matches.has(node.id) : false,
-          activeMatch: matchIds.length > 0 && node.id === matchIds[Math.min(activeMatch, matchIds.length - 1)],
-          selected: node.id === selected,
-          onToggle: toggle,
-          onSelect: setSelected,
-          copyLabel: t('copyValue'),
-          copyLabel: t('copyValue'),
-        }));
+        const children = shown.map((node) => (node.isClose
+          ? h(CloseRow, { key: node.id, node })
+          : h(Row, {
+            key: node.id,
+            node,
+            open: filterOpen ? filterOpen.has(node.id) : expanded.has(node.id),
+            matched: matches ? matches.has(node.id) : false,
+            activeMatch: matchIds.length > 0 && node.id === matchIds[Math.min(activeMatch, matchIds.length - 1)],
+            selected: node.id === selected,
+            onToggle: toggle,
+            onSelect: setSelected,
+            copyLabel: t('copyValue'),
+            comma: node.parentId >= 0 && tree.nodes[node.parentId]
+              ? tree.nodes[node.parentId].childIds[tree.nodes[node.parentId].childIds.length - 1] !== node.id
+              : false,
+          })));
         panel = h('div', {
           className: C + '-scroll',
           ref: attachScroll,
           role: 'tree',
           'aria-label': t('title'),
-          onScroll: computeRange,
+          onScroll: scheduleScroll,
         }, noMatch
           ? h('div', { className: C + '-empty' }, t('noMatch'))
           : [

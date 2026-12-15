@@ -5,6 +5,7 @@ Open a `.json` file in the DeepSeek Harness right sidebar and read it as a **col
 ## Features
 
 - Tree view with per-node expand / collapse, indentation guides and colour-coded values (string / number / boolean / null).
+- Expanded containers show their closing bracket (`}` / `]`), with a trailing comma when more siblings follow.
 - Toolbar: **Expand all**, **Collapse all**, live filter over keys and primitive values, node count and file size.
 - Filter matches are counted (`3/12`) and walked with `Enter` / `Shift+Enter`; `Ctrl`/`Cmd`+`F` focuses the filter, `Esc` clears it.
 - Click a key or a value to select the node. A bottom bar shows its JSON path (`nested.deep.items[2]`, `["odd key"]`) with a **Copy path** button.
