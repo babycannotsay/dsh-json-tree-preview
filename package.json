@@ -1,6 +1,6 @@
 {
   "name": "dsh-json-tree-preview",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "type": "module",
   "description": "Collapsible, colour-coded JSON tree renderer for the DeepSeek Harness right sidebar file preview, with advanced search, source editing, jump-to-source and virtual scrolling.",
   "license": "MIT",

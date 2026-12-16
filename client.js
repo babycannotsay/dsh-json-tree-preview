@@ -36,6 +36,7 @@ window.__ModuleLoader__.load({
     const OVERSCAN = 30;
     const FALLBACK_ROWS = 60;
     const EXTENSIONS = ['json', 'jsonc', 'json5'];
+    const VERSION = '1.6.1';
 
     /* ------------------------------------------------------------------ style */
 
@@ -117,11 +118,13 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
 .${C}-crumb{flex:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:18px;padding:0 4px;border-radius:4px;cursor:pointer;white-space:nowrap}
 .${C}-crumb:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
 .${C}-sep{flex:none;color:var(--dsw-alias-label-tertiary);opacity:.7}
+.${C}-version{flex:none;color:var(--dsw-alias-label-tertiary);font-size:10px;opacity:.75}
 .${C}-path[title=""]{color:var(--dsw-alias-label-secondary);opacity:.8}
 .${C}-copy{flex:none;height:20px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:5px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;cursor:pointer}
 .${C}-copy:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
 .${C}-count{flex:none;padding:0 4px;color:var(--dsw-alias-label-secondary);font-size:11px;font-variant-numeric:tabular-nums}
 .${C}-results{flex:none;max-height:180px;overflow:auto;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);padding:4px 6px}
+.${C}-results-head{position:sticky;top:-4px;display:flex;align-items:center;gap:6px;padding:3px 6px;margin:0 -2px 2px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font-size:10.5px}
 .${C}-result{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;padding:2px 6px;border-radius:4px;cursor:pointer;text-align:left}
 .${C}-result:hover{background:var(--dsw-alias-bg-layer-2)}
 .${C}-result[data-active="true"]{background:var(--dsw-alias-interactive-bg-active)}
@@ -171,6 +174,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       matchCase: 'Match case',
       useRegex: 'Regex',
       regexInvalid: 'Invalid regular expression',
+      results: 'matches',
       locateSource: 'Locate in source',
       loadingEditor: 'Loading editor…',
       editorFailed: 'Editor failed to load',
@@ -214,6 +218,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       matchCase: '区分大小写',
       useRegex: '正则',
       regexInvalid: '正则表达式无效',
+      results: '条匹配',
       locateSource: '定位源码',
       loadingEditor: '正在加载编辑器…',
       editorFailed: '编辑器加载失败',
@@ -1179,8 +1184,9 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         scrollToRowId(id);
       }, [scrollToRowId]);
 
-      const revealNode = useCallback((id, focus) => {
+      const revealNode = useCallback((id, focus, openSelf) => {
         if (!tree || !tree.nodes[id]) return;
+        const target = tree.nodes[id];
         setExpanded((previous) => {
           const next = new Set(previous);
           let current = tree.nodes[id];
@@ -1188,6 +1194,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
             next.add(current.parentId);
             current = tree.nodes[current.parentId];
           }
+          if (openSelf && target && isContainer(target) && target.childCount > 0) next.add(id);
           return next;
         });
         if (focus) focusSelectedRef.current = true;
@@ -1445,7 +1452,8 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
             title: t('locateSource'),
             onClick: locateChosenSource,
           }, t('locateSource'))
-          : null);
+          : null,
+        h('span', { className: C + '-version', title: 'dsh-json-tree-preview' }, 'v' + VERSION));
 
       const toolbar = h('div', { className: C + '-toolbar' },
         h('button', {
@@ -1552,15 +1560,19 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         ? h('div', { className: C + '-results' },
           searchError
             ? h('div', { className: C + '-empty' }, t('regexInvalid'))
-            : resultRows.map((item) => h('button', {
-              key: item.id,
-              type: 'button',
-              className: C + '-result',
-              'data-active': item.id === currentMatchId ? 'true' : 'false',
-              onClick: () => revealNode(item.id, true),
-            },
-              h('span', { className: C + '-result-path' }, item.path),
-              h('span', { className: C + '-result-val' }, item.value))))
+            : [
+              h('div', { key: 'head', className: C + '-results-head' },
+                (matches ? matches.size : resultRows.length) + ' ' + t('results')),
+              resultRows.map((item) => h('button', {
+                key: item.id,
+                type: 'button',
+                className: C + '-result',
+                'data-active': item.id === currentMatchId ? 'true' : 'false',
+                onClick: () => revealNode(item.id, true, true),
+              },
+                h('span', { className: C + '-result-path' }, item.path),
+                h('span', { className: C + '-result-val' }, item.value))),
+            ])
         : null;
 
       let panel;
