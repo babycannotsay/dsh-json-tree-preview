@@ -6,9 +6,12 @@ Open a `.json` file in the DeepSeek Harness right sidebar and read it as a **col
 
 - Tree view with per-node expand / collapse, indentation guides and colour-coded values (string / number / boolean / null).
 - Expanded containers show their closing bracket (`}` / `]`), with a trailing comma when more siblings follow.
-- Toolbar: **Expand all**, **Collapse all**, live filter over keys and primitive values, node count and file size.
-- Filter matches are counted (`3/12`) and walked with `Enter` / `Shift+Enter`; `Ctrl`/`Cmd`+`F` focuses the filter, `Esc` clears it.
-- Click a key or a value to select the node. A bottom bar shows its JSON path (`nested.deep.items[2]`, `["odd key"]`) with a **Copy path** button.
+- Toolbar: **Expand all**, **Collapse all**, **Expand to level** (1–4) and a node count / file size indicator.
+- Search supports scope (All / Keys / Values / Paths), case sensitivity and regular expressions, with a result list (up to 200 matches) and match counter (`3/12`). Matches are walked with `Enter` / `Shift+Enter`; `Ctrl`/`Cmd`+`F` focuses the search box, `Esc` clears it.
+- Click a key or a value to select the node. A bottom bar shows a clickable breadcrumb path (`$ › nested › deep › items › [2]`) and a **Copy path** button.
+- Keyboard navigation in the tree: `↑`/`↓` move selection, `Home`/`End` jump to ends, `→` expands or enters the first child, `←` collapses or jumps to the parent, `Enter`/`Space` toggle.
+- **Locate in source**: the bottom bar has a button that switches to Source mode and scrolls the editor to the selected node's line.
+- Selection, expansion state and scroll position are remembered per file; the Tree / Source mode choice is remembered too.
 - Hover any row to reveal a copy button on the right: copies the primitive without quotes, or the whole subtree as pretty-printed JSON for objects and arrays.
 - Expansion state is remembered per file in `localStorage`.
 - Virtual scrolling: only the visible window of rows is rendered, so a 10 MB / 100k-node file scrolls smoothly.

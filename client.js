@@ -51,15 +51,21 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
 .${C}-source{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .${C}-editor-state{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;color:var(--dsw-alias-label-tertiary);font-size:12px;text-align:center}
 .${C}-editor-state-title{color:var(--dsw-alias-state-error-primary)}
-.${C}-toolbar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.${C}-toolbar{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
 .${C}-btn{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap}
 .${C}-btn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .${C}-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .${C}-btn svg{display:block;flex:none}
-.${C}-search{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:64px;max-width:240px;height:24px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-base)}
+.${C}-search{display:flex;align-items:center;gap:4px;flex:1 1 140px;min-width:120px;max-width:260px;height:24px;padding:0 6px 0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-base)}
 .${C}-search:focus-within{border-color:var(--dsw-alias-brand-primary)}
 .${C}-search input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px}
 .${C}-search input::placeholder{color:var(--dsw-alias-state-idle-primary)}
+.${C}-level{flex:none;height:24px;max-width:84px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;padding:0 4px;outline:none}
+.${C}-level:focus-visible{border-color:var(--dsw-alias-brand-primary)}
+.${C}-scope{flex:none;height:24px;max-width:76px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;padding:0 4px;outline:none}
+.${C}-toggle{flex:none;height:20px;min-width:22px;padding:0 4px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:10px;line-height:1;cursor:pointer}
+.${C}-toggle:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
+.${C}-toggle[data-active="true"]{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-active);border-color:var(--dsw-alias-border-l1)}
 .${C}-clear{flex:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;padding:0 2px;font-size:14px;line-height:1;border-radius:4px}
 .${C}-clear:hover{color:var(--dsw-alias-label-primary)}
 .${C}-stat{flex:none;margin-left:auto;color:var(--dsw-alias-label-secondary);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -107,10 +113,20 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
 .${C}-empty{padding:24px 18px;color:var(--dsw-alias-label-secondary);font-size:12px}
 .${C}-crumbs{flex:none;display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font-size:11px;min-height:26px}
 .${C}-path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary)}
+.${C}-path{display:flex;align-items:center;gap:2px}
+.${C}-crumb{flex:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:18px;padding:0 4px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.${C}-crumb:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
+.${C}-sep{flex:none;color:var(--dsw-alias-label-tertiary);opacity:.7}
 .${C}-path[title=""]{color:var(--dsw-alias-label-secondary);opacity:.8}
 .${C}-copy{flex:none;height:20px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:5px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;cursor:pointer}
 .${C}-copy:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
 .${C}-count{flex:none;padding:0 4px;color:var(--dsw-alias-label-secondary);font-size:11px;font-variant-numeric:tabular-nums}
+.${C}-results{flex:none;max-height:180px;overflow:auto;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);padding:4px 6px}
+.${C}-result{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:11px;padding:2px 6px;border-radius:4px;cursor:pointer;text-align:left}
+.${C}-result:hover{background:var(--dsw-alias-bg-layer-2)}
+.${C}-result[data-active="true"]{background:var(--dsw-alias-interactive-bg-active)}
+.${C}-result-path{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-brand-primary)}
+.${C}-result-val{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary)}
 @container (max-width:340px){.${C}-stat{display:none}.${C}-btn-label{display:none}.${C}-count{display:none}}
     `;
 
@@ -145,6 +161,17 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       confirmDelete: 'Delete this node?',
       viewTree: 'Tree',
       viewSource: 'Source',
+      expandTo: 'Expand to',
+      levelUnit: 'level',
+      scope: 'Search',
+      scopeAll: 'All',
+      scopeKeys: 'Keys',
+      scopeValues: 'Values',
+      scopePath: 'Paths',
+      matchCase: 'Match case',
+      useRegex: 'Regex',
+      regexInvalid: 'Invalid regular expression',
+      locateSource: 'Locate in source',
       loadingEditor: 'Loading editor…',
       editorFailed: 'Editor failed to load',
     };
@@ -177,6 +204,17 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       confirmDelete: '确认删除该节点？',
       viewTree: '树形',
       viewSource: '源码编辑',
+      expandTo: '展开到',
+      levelUnit: '层',
+      scope: '搜索',
+      scopeAll: '全部',
+      scopeKeys: '键',
+      scopeValues: '值',
+      scopePath: '路径',
+      matchCase: '区分大小写',
+      useRegex: '正则',
+      regexInvalid: '正则表达式无效',
+      locateSource: '定位源码',
       loadingEditor: '正在加载编辑器…',
       editorFailed: '编辑器加载失败',
     };
@@ -250,6 +288,111 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         if (text[i] === '\n') { line++; column = 1; } else column++;
       }
       return { line, column };
+    }
+
+    /* Best-effort source offset map (root path '' -> '$', children use the
+       same path grammar as nodePath). Strict JSON plus JSONC comments/trailing
+       commas are supported; on anything unexpected the map is just incomplete. */
+    function buildSourceMap(text) {
+      const map = new Map();
+      let i = 0;
+      const len = text.length;
+      const isSpace = (ch) => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f' || ch === '\v';
+      const ws = () => {
+        while (i < len) {
+          const ch = text[i];
+          if (isSpace(ch)) { i++; continue; }
+          if (ch === '/' && text[i + 1] === '/') {
+            i += 2;
+            while (i < len && text[i] !== '\n') i++;
+            continue;
+          }
+          if (ch === '/' && text[i + 1] === '*') {
+            i += 2;
+            while (i < len && !(text[i] === '*' && text[i + 1] === '/')) i++;
+            i += 2;
+            continue;
+          }
+          break;
+        }
+      };
+      const fail = () => { throw new Error('source scan'); };
+      const str = () => {
+        if (text[i] !== '"') fail();
+        i++;
+        while (i < len) {
+          const ch = text[i];
+          if (ch === '\\') { i += 2; continue; }
+          if (ch === '"') { i++; return; }
+          i++;
+        }
+        fail();
+      };
+      const value = (path) => {
+        ws();
+        if (i >= len) fail();
+        map.set(path === '' ? '$' : path, i);
+        const ch = text[i];
+        if (ch === '{') {
+          i++;
+          ws();
+          if (text[i] === '}') { i++; return; }
+          for (;;) {
+            ws();
+            const keyStart = i;
+            str();
+            let key;
+            try { key = JSON.parse(text.slice(keyStart, i)); } catch (error) { fail(); }
+            ws();
+            if (text[i] !== ':') fail();
+            i++;
+            const keyText = String(key);
+            const next = /^[A-Za-z_$][\w$]*$/.test(keyText)
+              ? (path ? path + '.' + keyText : keyText)
+              : path + '[' + JSON.stringify(keyText) + ']';
+            value(next);
+            ws();
+            if (text[i] === ',') {
+              i++;
+              ws();
+              if (text[i] === '}') { i++; return; }
+              continue;
+            }
+            if (text[i] === '}') { i++; return; }
+            fail();
+          }
+        } else if (ch === '[') {
+          i++;
+          ws();
+          if (text[i] === ']') { i++; return; }
+          let index = 0;
+          for (;;) {
+            value(path + '[' + index + ']');
+            index++;
+            ws();
+            if (text[i] === ',') {
+              i++;
+              ws();
+              if (text[i] === ']') { i++; return; }
+              continue;
+            }
+            if (text[i] === ']') { i++; return; }
+            fail();
+          }
+        } else if (ch === '"') {
+          str();
+        } else {
+          const start = i;
+          while (i < len && !isSpace(text[i]) && text[i] !== ',' && text[i] !== ']' && text[i] !== '}') i++;
+          if (i === start) fail();
+        }
+      };
+      try {
+        value('');
+      } catch (error) {
+        /* keep whatever offsets were collected before the failure */
+      }
+      return map;
     }
 
     /* V8 no longer reports an offset for every syntax error, so scan for one. */
@@ -474,6 +617,25 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
     /* ------------------------------------------------------------------- rows */
 
     const STORE_PREFIX = 'dsh-json-tree:';
+    const TREE_STATE = new Map();
+
+    function readTreeState(key) {
+      try {
+        return TREE_STATE.get(key) || null;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function writeTreeState(key, patch) {
+      if (!key) return;
+      const previous = TREE_STATE.get(key) || {};
+      TREE_STATE.set(key, Object.assign({}, previous, patch));
+      while (TREE_STATE.size > 64) {
+        const first = TREE_STATE.keys().next().value;
+        TREE_STATE.delete(first);
+      }
+    }
 
     function nodePath(tree, node) {
       const chain = [];
@@ -495,6 +657,15 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         }
       }
       return out || '$';
+    }
+
+    function findNodeByPath(tree, path) {
+      if (!tree || typeof path !== 'string' || !path) return -1;
+      if (path === '$') return tree.rootId;
+      for (let i = 0; i < tree.nodes.length; i++) {
+        if (nodePath(tree, tree.nodes[i]) === path) return i;
+      }
+      return -1;
     }
 
     function readStored(key) {
@@ -620,6 +791,9 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       const marker = h('span', { className: C + '-chev', 'aria-hidden': true }, expandable ? chevron() : null);
       const select = (event) => {
         if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+        const target = event && event.currentTarget;
+        const rowEl = target && typeof target.closest === 'function' ? target.closest('[data-rid]') : null;
+        if (rowEl && typeof rowEl.focus === 'function') rowEl.focus();
         if (typeof onSelect === 'function') onSelect(node.id);
       };
       const [valueCopied, setValueCopied] = useState(false);
@@ -704,17 +878,15 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         role: 'treeitem',
         'aria-level': node.depth + 1,
         'aria-expanded': expandable ? (open ? 'true' : 'false') : undefined,
-        tabIndex: expandable ? 0 : -1,
+        tabIndex: selected ? 0 : -1,
         style: { paddingLeft: 10 + node.depth * 14 + 'px' },
-        onClick: expandable ? () => onToggle(node.id) : undefined,
-        onKeyDown: expandable
-          ? (event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              onToggle(node.id);
-            }
-          }
-          : undefined,
+        onFocus: () => { if (typeof onSelect === 'function') onSelect(node.id); },
+        onClick: (event) => {
+          const target = event && event.currentTarget;
+          if (target && typeof target.focus === 'function') target.focus();
+          if (expandable) { if (typeof onToggle === 'function') onToggle(node.id); }
+          else if (typeof onSelect === 'function') onSelect(node.id);
+        },
       }, guides, marker, label, h('span', { className: C + '-value', onClick: select }, body), copyButton, h('span', { className: C + '-fill' }));
     });
 
@@ -767,6 +939,9 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
 
       const [expanded, setExpanded] = useState(() => defaultExpanded(tree));
       const [query, setQuery] = useState('');
+      const [scope, setScope] = useState('all');
+      const [caseSensitive, setCaseSensitive] = useState(false);
+      const [useRegex, setUseRegex] = useState(false);
       const [selected, setSelected] = useState(-1);
       const [activeMatch, setActiveMatch] = useState(0);
       const [copied, setCopied] = useState(false);
@@ -779,16 +954,27 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       const roRef = useRef(null);
       const frameRef = useRef(0);
       const searchRef = useRef(null);
+      const restoreScrollRef = useRef(null);
+      const focusSelectedRef = useRef(false);
+      const pendingRevealRef = useRef(null);
+      const sourceMapRef = useRef({ text: null, map: null });
       const storageKey = STORE_PREFIX + (typeof props.path === 'string' && props.path
         ? props.path
         : (typeof resourceAddress === 'string' ? resourceAddress : 'untitled'));
       useEffect(() => {
         setExpanded(readStored(storageKey) || defaultExpanded(tree));
-        setSelected(-1);
+        const state = readTreeState(storageKey);
+        const restored = tree && state && state.selectedPath ? findNodeByPath(tree, state.selectedPath) : -1;
+        setSelected(restored);
         heightsRef.current = new Map();
         setHeightsTick((current) => current + 1);
-        if (scrollEl.current) scrollEl.current.scrollTop = 0;
+        restoreScrollRef.current = state && typeof state.scrollTop === 'number' ? state.scrollTop : 0;
       }, [tree, storageKey]);
+
+      useEffect(() => {
+        if (!tree || selected < 0 || !tree.nodes[selected]) return;
+        writeTreeState(storageKey, { selectedPath: nodePath(tree, tree.nodes[selected]) });
+      }, [selected, tree, storageKey]);
 
       const pendingWrite = useRef(null);
       useEffect(() => {
@@ -809,6 +995,12 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
           pendingWrite.current = null;
         }
       }, []);
+
+      useEffect(() => () => {
+        if (scrollEl.current) {
+          writeTreeState(storageKey, { scrollTop: scrollEl.current.scrollTop });
+        }
+      }, [storageKey]);
 
       useEffect(() => {
         if (!copied) return undefined;
@@ -837,19 +1029,52 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         setExpanded(new Set());
       }, []);
 
-      const needle = query.trim().toLowerCase();
-      const matches = useMemo(() => {
-        if (!tree || !needle) return null;
+      const expandToLevel = useCallback((level) => {
+        if (!tree) return;
+        const next = new Set();
+        for (let i = 0; i < tree.nodes.length; i++) {
+          const node = tree.nodes[i];
+          if (isContainer(node) && node.depth < level) next.add(node.id);
+        }
+        setExpanded(next);
+      }, [tree]);
+
+      const needle = query.trim();
+      const search = useMemo(() => {
+        if (!tree || !needle) return { set: null, error: false };
+        let re = null;
+        if (useRegex) {
+          try {
+            re = new RegExp(needle, caseSensitive ? '' : 'i');
+          } catch (error) {
+            return { set: new Set(), error: true };
+          }
+        }
+        const lowerNeedle = caseSensitive ? needle : needle.toLowerCase();
+        const test = (value) => {
+          if (re) {
+            re.lastIndex = 0;
+            return re.test(value);
+          }
+          return (caseSensitive ? value : value.toLowerCase()).indexOf(lowerNeedle) >= 0;
+        };
         const found = new Set();
         for (let i = 0; i < tree.nodes.length; i++) {
           const node = tree.nodes[i];
           if (node.parentId < 0) continue;
-          let haystack = node.inArray ? '' : String(node.key);
-          if (!isContainer(node)) haystack += '\u0000' + String(node.value);
-          if (haystack.toLowerCase().indexOf(needle) >= 0) found.add(node.id);
+          const keyText = String(node.key);
+          const valueText = isContainer(node) ? null : String(node.value);
+          let hit = false;
+          if (scope === 'keys') hit = test(keyText);
+          else if (scope === 'values') hit = valueText !== null ? test(valueText) : false;
+          else if (scope === 'path') hit = test(nodePath(tree, node));
+          else hit = test(keyText) || (valueText !== null && test(valueText));
+          if (hit) found.add(node.id);
         }
-        return found;
-      }, [tree, needle]);
+        return { set: found, error: false };
+      }, [tree, needle, scope, caseSensitive, useRegex]);
+      const matches = search.set;
+      const searchError = search.error;
 
       const matchIds = useMemo(() => {
         if (!tree || !matches) return [];
@@ -927,6 +1152,142 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
 
       rowsRef.current = rows;
 
+      const rememberScroll = useCallback(() => {
+        if (scrollEl.current) {
+          writeTreeState(storageKey, { scrollTop: scrollEl.current.scrollTop });
+        }
+      }, [storageKey]);
+
+      const scrollToRowId = useCallback((id) => {
+        const index = rowsRef.current.findIndex((row) => row.id === id);
+        if (index < 0) return false;
+        const el = scrollEl.current;
+        if (el) {
+          const offs = offsetsRef.current;
+          const height = el.clientHeight || FALLBACK_ROWS * ROW_H;
+          const rowTop = offs[index] != null ? offs[index] : index * ROW_H;
+          el.scrollTop = Math.max(0, rowTop - height / 2);
+          computeRange();
+        }
+        return true;
+      }, [computeRange]);
+
+      const selectRow = useCallback((id, focus) => {
+        if (id == null || id < 0) return;
+        if (focus) focusSelectedRef.current = true;
+        setSelected(id);
+        scrollToRowId(id);
+      }, [scrollToRowId]);
+
+      const revealNode = useCallback((id, focus) => {
+        if (!tree || !tree.nodes[id]) return;
+        setExpanded((previous) => {
+          const next = new Set(previous);
+          let current = tree.nodes[id];
+          while (current && current.parentId >= 0) {
+            next.add(current.parentId);
+            current = tree.nodes[current.parentId];
+          }
+          return next;
+        });
+        if (focus) focusSelectedRef.current = true;
+        setSelected(id);
+        if (!scrollToRowId(id)) pendingRevealRef.current = id;
+      }, [tree, scrollToRowId]);
+
+      useEffect(() => {
+        const id = pendingRevealRef.current;
+        if (id == null) return;
+        if (!rows.some((row) => row.id === id)) return;
+        pendingRevealRef.current = null;
+        scrollToRowId(id);
+      }, [rows, scrollToRowId]);
+
+      useEffect(() => {
+        if (restoreScrollRef.current == null) return undefined;
+        const top = restoreScrollRef.current;
+        const timer = setTimeout(() => {
+          restoreScrollRef.current = null;
+          const el = scrollEl.current;
+          if (el) {
+            el.scrollTop = top;
+            computeRange();
+          }
+        }, 0);
+        return () => clearTimeout(timer);
+      }, [tree, storageKey, computeRange]);
+
+      useEffect(() => {
+        if (!focusSelectedRef.current || selected < 0) return;
+        const el = scrollEl.current;
+        if (!el || typeof el.querySelector !== 'function') return;
+        const row = el.querySelector('[data-rid="' + selected + '"]');
+        if (row && typeof row.focus === 'function') {
+          focusSelectedRef.current = false;
+          row.focus();
+        }
+      }, [selected, rows, range.start, range.end]);
+
+      const onTreeKeyDown = useCallback((event) => {
+        if (!tree || !event || event.defaultPrevented) return;
+        const target = event.target;
+        const tag = target && typeof target.tagName === 'string' ? target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (target && target.isContentEditable)) return;
+        if (target && typeof target.closest === 'function' && target.closest('button')) return;
+        const visible = rowsRef.current.filter((row) => !row.isClose);
+        if (visible.length === 0) return;
+        const index = visible.findIndex((row) => row.id === selected);
+        const openOf = (id) => (filterOpen ? filterOpen.has(id) : expanded.has(id));
+        const current = selected >= 0 && tree.nodes[selected] ? tree.nodes[selected] : null;
+        const key = event.key;
+        if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
+          event.preventDefault();
+          let next;
+          if (key === 'Home') next = 0;
+          else if (key === 'End') next = visible.length - 1;
+          else if (key === 'ArrowDown') next = index < 0 ? 0 : Math.min(visible.length - 1, index + 1);
+          else next = index < 0 ? visible.length - 1 : Math.max(0, index - 1);
+          selectRow(visible[next].id, true);
+          return;
+        }
+        if (!current) return;
+        if (key === 'ArrowRight') {
+          if (!isContainer(current) || current.childCount === 0) return;
+          event.preventDefault();
+          if (!openOf(current.id)) {
+            setExpanded((previous) => {
+              const next = new Set(previous);
+              next.add(current.id);
+              return next;
+            });
+          } else {
+            const child = current.childIds[0];
+            if (child != null) selectRow(child, true);
+          }
+        } else if (key === 'ArrowLeft') {
+          event.preventDefault();
+          if (isContainer(current) && current.childCount > 0 && openOf(current.id)) {
+            setExpanded((previous) => {
+              const next = new Set(previous);
+              next.delete(current.id);
+              return next;
+            });
+          } else if (current.parentId >= 0) {
+            selectRow(current.parentId, true);
+          }
+        } else if (key === 'Enter' || key === ' ') {
+          if (isContainer(current) && current.childCount > 0) {
+            event.preventDefault();
+            const id = current.id;
+            setExpanded((previous) => {
+              const next = new Set(previous);
+              if (next.has(id)) next.delete(id); else next.add(id);
+              return next;
+            });
+          }
+        }
+      }, [tree, selected, expanded, filterOpen, selectRow]);
+
       const measureRendered = useCallback(() => {
         const el = scrollEl.current;
         if (!el || typeof el.querySelectorAll !== 'function') return;
@@ -970,14 +1331,16 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       const scheduleScroll = useCallback(() => {
         if (typeof requestAnimationFrame !== 'function') {
           computeRange();
+          rememberScroll();
           return;
         }
         if (frameRef.current) return;
         frameRef.current = requestAnimationFrame(() => {
           frameRef.current = 0;
           computeRange();
+          rememberScroll();
         });
-      }, [computeRange]);
+      }, [computeRange, rememberScroll]);
 
       useEffect(() => () => {
         if (frameRef.current && typeof cancelAnimationFrame === 'function') {
@@ -1026,14 +1389,62 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       const chosen = tree && selected >= 0 && selected < tree.nodes.length ? tree.nodes[selected] : null;
       const chosenPath = chosen ? nodePath(tree, chosen) : '';
 
+      const chain = useMemo(() => {
+        if (!tree || !chosen) return [];
+        const out = [];
+        let current = chosen;
+        while (current) {
+          out.push(current);
+          if (current.parentId < 0) break;
+          current = tree.nodes[current.parentId];
+        }
+        return out.reverse();
+      }, [tree, chosen]);
+
+      const locateChosenSource = useCallback(() => {
+        if (!tree || !chosen || text == null || typeof props.onLocateSource !== 'function') return;
+        let cache = sourceMapRef.current;
+        if (cache.text !== text) {
+          cache = { text, map: buildSourceMap(text) };
+          sourceMapRef.current = cache;
+        }
+        const offset = cache.map.get(chosenPath);
+        if (offset == null) return;
+        const at = locate(text, offset);
+        try { props.onLocateSource(at.line, at.column); } catch (error) { /* ignore */ }
+      }, [tree, chosen, chosenPath, text, props.onLocateSource]);
+
       const crumbs = h('div', { className: C + '-crumbs' },
-        h('span', { className: C + '-path', title: chosenPath }, chosenPath || t('pick')),
+        h('div', { className: C + '-path', title: chosenPath },
+          chain.length === 0
+            ? h('span', null, t('pick'))
+            : chain.map((node, index) => {
+              const label = node.parentId < 0 ? '$' : (node.inArray ? '[' + node.key + ']' : String(node.key));
+              return h(React.Fragment, { key: node.id },
+                index > 0 ? h('span', { className: C + '-sep' }, '›') : null,
+                h('button', {
+                  type: 'button',
+                  className: C + '-crumb',
+                  onClick: (event) => {
+                    if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                    revealNode(node.id, true);
+                  },
+                }, label));
+            })),
         chosen
           ? h('button', {
             type: 'button',
             className: C + '-copy',
             onClick: () => { setCopied(copyText(chosenPath)); },
           }, copied ? t('copied') : t('copy'))
+          : null,
+        chosen
+          ? h('button', {
+            type: 'button',
+            className: C + '-copy',
+            title: t('locateSource'),
+            onClick: locateChosenSource,
+          }, t('locateSource'))
           : null);
 
       const toolbar = h('div', { className: C + '-toolbar' },
@@ -1043,6 +1454,20 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         h('button', {
           type: 'button', className: C + '-btn', onClick: collapseAll, title: t('collapseAll'), 'aria-label': t('collapseAll'),
         }, collapseGlyph(), h('span', { className: C + '-btn-label' }, t('collapseAll'))),
+        h('select', {
+          className: C + '-level',
+          defaultValue: '1',
+          title: t('expandTo'),
+          'aria-label': t('expandTo'),
+          onChange: (event) => {
+            const value = event.target.value;
+            if (value === 'all') expandAll();
+            else expandToLevel(Number(value));
+          },
+        },
+          h('option', { value: 'all' }, t('expandAll')),
+          [1, 2, 3, 4].map((level) => h('option', { key: level, value: String(level) }, level + ' ' + t('levelUnit'))),
+        ),
         h('div', { className: C + '-search' },
           h('input', {
             ref: searchRef,
@@ -1062,6 +1487,36 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
               }
             },
           }),
+          h('button', {
+            type: 'button',
+            className: C + '-toggle',
+            title: t('matchCase'),
+            'aria-label': t('matchCase'),
+            'aria-pressed': caseSensitive ? 'true' : 'false',
+            'data-active': caseSensitive ? 'true' : 'false',
+            onClick: () => setCaseSensitive((value) => !value),
+          }, 'Aa'),
+          h('button', {
+            type: 'button',
+            className: C + '-toggle',
+            title: t('useRegex'),
+            'aria-label': t('useRegex'),
+            'aria-pressed': useRegex ? 'true' : 'false',
+            'data-active': useRegex ? 'true' : 'false',
+            onClick: () => setUseRegex((value) => !value),
+          }, '.*'),
+          h('select', {
+            className: C + '-scope',
+            value: scope,
+            title: t('scope'),
+            'aria-label': t('scope'),
+            onChange: (event) => setScope(event.target.value),
+          },
+            h('option', { value: 'all' }, t('scopeAll')),
+            h('option', { value: 'keys' }, t('scopeKeys')),
+            h('option', { value: 'values' }, t('scopeValues')),
+            h('option', { value: 'path' }, t('scopePath')),
+          ),
           matchIds.length > 0
             ? h('span', { className: C + '-count' }, (Math.min(activeMatch, matchIds.length - 1) + 1) + '/' + matchIds.length)
             : null,
@@ -1077,6 +1532,36 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
           ? h('span', { className: C + '-stat' },
             tree.nodes.length + ' ' + t('nodes') + (size == null ? '' : ' · ' + (size / 1024).toFixed(1) + ' KB'))
           : null);
+
+      const resultRows = useMemo(() => {
+        if (!tree || !matches || matches.size === 0) return [];
+        const list = [];
+        for (let i = 0; i < tree.nodes.length && list.length < 200; i++) {
+          const node = tree.nodes[i];
+          if (!matches.has(node.id)) continue;
+          list.push({
+            id: node.id,
+            path: nodePath(tree, node),
+            value: isContainer(node) ? (node.preview || (node.kind === 'array' ? '[]' : '{}')) : primitiveText(node),
+          });
+        }
+        return list;
+      }, [tree, matches]);
+      const currentMatchId = matchIds.length > 0 ? matchIds[Math.min(activeMatch, matchIds.length - 1)] : -1;
+      const results = needle && (searchError || resultRows.length > 0)
+        ? h('div', { className: C + '-results' },
+          searchError
+            ? h('div', { className: C + '-empty' }, t('regexInvalid'))
+            : resultRows.map((item) => h('button', {
+              key: item.id,
+              type: 'button',
+              className: C + '-result',
+              'data-active': item.id === currentMatchId ? 'true' : 'false',
+              onClick: () => revealNode(item.id, true),
+            },
+              h('span', { className: C + '-result-path' }, item.path),
+              h('span', { className: C + '-result-val' }, item.value))))
+        : null;
 
       let panel;
       if (text == null || !text.trim()) {
@@ -1127,9 +1612,11 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
           ref: attachScroll,
           role: 'tree',
           'aria-label': t('title'),
+          tabIndex: 0,
           onScroll: scheduleScroll,
+          onKeyDown: onTreeKeyDown,
         }, noMatch
-          ? h('div', { className: C + '-empty' }, t('noMatch'))
+          ? h('div', { className: C + '-empty' }, t(searchError ? 'regexInvalid' : 'noMatch'))
           : [
             start > 0
               ? h('div', { key: 'pad-top', className: C + '-pad', style: { height: offsets[start] + 'px' } })
@@ -1150,7 +1637,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
             if (searchRef.current && typeof searchRef.current.focus === 'function') searchRef.current.focus();
           }
         },
-      }, toolbar, panel, crumbs);
+      }, toolbar, results, panel, crumbs);
     }
 
     /* -------------------------------------------------------------- sidebar */
@@ -1288,6 +1775,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       }, []);
       const modeKey = modeKeyOf(props);
       const [mode, setModeState] = useState(() => MODE_STORE.get(modeKey) || 'tree');
+      const [sourceLine, setSourceLine] = useState(undefined);
       const setMode = useCallback((next) => {
         if (next !== 'tree' && next !== 'source') return;
         MODE_STORE.set(modeKey, next);
@@ -1296,6 +1784,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       useEffect(() => {
         const stored = MODE_STORE.get(modeKey);
         setModeState(stored === 'source' ? 'source' : 'tree');
+        setSourceLine(undefined);
       }, [modeKey]);
       const [saved, setSaved] = useState({ key: null, text: null, mtime: undefined });
       const prevContent = useRef(props.content);
@@ -1311,6 +1800,10 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       }, [modeKey]);
       const effectiveText = hasSaved ? saved.text : (typeof props.content === 'string' ? props.content : null);
       const effectiveMtime = hasSaved && saved.mtime !== undefined ? saved.mtime : props.mtimeMs;
+      const onLocateSource = useCallback((line, column) => {
+        setSourceLine({ line, column });
+        setMode('source');
+      }, [setMode]);
       const treeView = h(JsonTreeBody, {
         text: effectiveText,
         path: props.path,
@@ -1318,6 +1811,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         scope: props.scope,
         mtimeMs: effectiveMtime,
         onReload: props.onReload,
+        onLocateSource,
         t,
       });
       /* The host's props.content only refreshes when the sidebar itself
@@ -1329,6 +1823,8 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         onSourceSaved,
         content: effectiveText,
         mtimeMs: effectiveMtime,
+        line: sourceLine ? sourceLine.line : undefined,
+        onLineConsumed: () => setSourceLine(undefined),
       }));
       return h('div', { className: C + '-root', 'data-json-tree-root': 'true' },
         h('style', null, CSS),
@@ -1345,7 +1841,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
             className: C + '-modebtn',
             'data-mode': 'source',
             'data-active': mode === 'source' ? 'true' : 'false',
-            onClick: () => setMode('source'),
+            onClick: () => { setSourceLine(undefined); setMode('source'); },
           }, t('viewSource'))),
         mode === 'tree' ? treeView : sourceView);
     }
