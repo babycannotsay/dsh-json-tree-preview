@@ -12,6 +12,9 @@ Open a `.json` file in the DeepSeek Harness right sidebar and read it as a **col
 - Hover any row to reveal a copy button on the right: copies the primitive without quotes, or the whole subtree as pretty-printed JSON for objects and arrays.
 - Expansion state is remembered per file in `localStorage`.
 - Virtual scrolling: only the visible window of rows is rendered, so a 10 MB / 100k-node file scrolls smoothly.
+- Long string values wrap onto multiple lines instead of being truncated with an ellipsis; row heights are measured so virtual scrolling stays accurate.
+- **Source editor mode**: switch the header between **Tree** and **Source** to open the JSON in the sidebar's full code editor (CodeMirror: syntax highlighting, line numbers, find, undo, `Ctrl`/`Cmd`+`S`, conflict detection).
+- **Read-only tree**: the tree view is for inspection only; all edits go through **Source editor mode**, where the sidebar's code editor handles saving and mtime conflict detection.
 
 ## Install
 

@@ -27,6 +27,7 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
     const { useCallback, useEffect, useMemo, useRef, useState } = React;
+    const useLayoutEffect = typeof React.useLayoutEffect === 'function' ? React.useLayoutEffect : useEffect;
 
     const DEF_ID = 'dsh-json-tree-preview/json';
     const NS = 'jsonTreePreview';
@@ -39,7 +40,17 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ style */
 
     const CSS = `
-.${C}{position:relative;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);container-type:inline-size;font-family:ui-monospace,"SFMono-Regular","Cascadia Mono",Consolas,"Liberation Mono",monospace}
+.${C}{--jt-key:#e45649;--jt-str:#50a14f;--jt-num:#986801;--jt-bool:#0184bc;--jt-null:#a626a4;--jt-punct:#383a42;position:relative;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);container-type:inline-size;font-family:ui-monospace,"SFMono-Regular","Cascadia Mono",Consolas,"Liberation Mono",monospace}
+body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a66;--jt-bool:#61afef;--jt-null:#c678dd;--jt-punct:#abb2bf}
+.${C}-root{display:flex;flex-direction:column;height:100%;min-height:0}
+.${C}-root>.${C}{flex:1 1 auto;height:auto;min-height:0}
+.${C}-modebar{flex:none;display:flex;align-items:center;gap:4px;padding:5px 8px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.${C}-modebtn{appearance:none;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:1;padding:4px 9px;cursor:pointer}
+.${C}-modebtn:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}
+.${C}-modebtn[data-active="true"]{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-active)}
+.${C}-source{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.${C}-editor-state{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;color:var(--dsw-alias-label-tertiary);font-size:12px;text-align:center}
+.${C}-editor-state-title{color:var(--dsw-alias-state-error-primary)}
 .${C}-toolbar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
 .${C}-btn{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap}
 .${C}-btn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
@@ -67,23 +78,26 @@ window.__ModuleLoader__.load({
 .${C}-key{cursor:pointer}
 .${C}-index{cursor:pointer}
 .${C}-value{cursor:pointer}
-.${C}-key{color:var(--dsw-alias-brand-primary)}
+.${C}-key{color:var(--jt-key)}
 .${C}-index{color:var(--dsw-alias-state-idle-primary);font-variant-numeric:tabular-nums}
-.${C}-punct{color:var(--dsw-alias-label-secondary)}
-.${C}-brace{color:color-mix(in srgb,var(--dsw-alias-brand-primary) 52%,var(--dsw-alias-label-tertiary));font-weight:500}
-.${C}-colon{color:var(--dsw-alias-label-secondary);margin-right:2px}
+.${C}-punct{color:var(--jt-punct)}
+.${C}-brace{color:var(--jt-punct);font-weight:500}
+.${C}-colon{color:var(--jt-punct);margin-right:2px}
 .${C}-count{display:inline-block;align-self:center;margin:0 4px;padding:0 5px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:10px;line-height:15px;font-variant-numeric:tabular-nums;vertical-align:baseline}
 .${C}-preview{color:var(--dsw-alias-label-secondary);opacity:.72;margin-left:4px}
-.${C}-value{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:pre}
+.${C}-value{flex:0 1 auto;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 .${C}-fill{flex:1 1 auto;min-width:0}
-.${C}-copyv{flex:none;align-self:center;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:2px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;opacity:0;transition:opacity .12s ease,background-color .12s ease,color .12s ease}
+.${C}-copyv{flex:none;align-self:flex-start;margin-top:1px;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:2px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;opacity:0;transition:opacity .12s ease,background-color .12s ease,color .12s ease}
 .${C}-row:hover .${C}-copyv,.${C}-row:focus-within .${C}-copyv,.${C}-row[data-copied="true"] .${C}-copyv{opacity:1}
 .${C}-copyv:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .${C}-copyv:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-1px}
-.${C}-prim[data-kind="string"]{color:var(--dsw-alias-state-success-primary)}
-.${C}-prim[data-kind="number"]{color:var(--dsw-alias-state-warn-primary);font-variant-numeric:tabular-nums}
-.${C}-prim[data-kind="boolean"]{color:color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,var(--dsw-alias-state-error-primary));font-weight:600}
-.${C}-prim[data-kind="null"]{color:var(--dsw-alias-state-idle-primary);font-style:italic}
+.${C}-status{flex:none;display:flex;align-items:center;gap:8px;padding:4px 10px;font-size:11px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}
+.${C}-status[data-error="true"]{color:var(--dsw-alias-state-error-primary)}
+.${C}-reload{flex:none;height:20px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:5px;background:var(--dsw-alias-bg-base);color:inherit;font:inherit;font-size:11px;cursor:pointer}
+.${C}-prim[data-kind="string"]{color:var(--jt-str)}
+.${C}-prim[data-kind="number"]{color:var(--jt-num);font-variant-numeric:tabular-nums}
+.${C}-prim[data-kind="boolean"]{color:var(--jt-bool)}
+.${C}-prim[data-kind="null"]{color:var(--jt-null)}
 .${C}-state{flex:1 1 auto;min-height:0;overflow:auto;padding:24px 18px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .${C}-state-title{font-size:13px;font-weight:600;color:var(--dsw-alias-state-error-primary)}
 .${C}-state-msg{font-size:12px;color:var(--dsw-alias-label-primary);word-break:break-word}
@@ -118,6 +132,21 @@ window.__ModuleLoader__.load({
       copied: 'Copied',
       copyValue: 'Copy value',
       pick: 'Click a key to see its path',
+      editValue: 'Edit value',
+      addChild: 'Add child',
+      deleteNode: 'Delete',
+      saved: 'Saved',
+      saving: 'Saving…',
+      invalidValue: 'Invalid JSON value',
+      duplicateKey: 'Key already exists',
+      saveFailed: 'Save failed',
+      conflict: 'File changed on disk — reload to edit',
+      reload: 'Reload',
+      confirmDelete: 'Delete this node?',
+      viewTree: 'Tree',
+      viewSource: 'Source',
+      loadingEditor: 'Loading editor…',
+      editorFailed: 'Editor failed to load',
     };
     const ZH = {
       title: 'JSON 树',
@@ -135,6 +164,21 @@ window.__ModuleLoader__.load({
       copied: '已复制',
       copyValue: '复制值',
       pick: '点击键名查看路径',
+      editValue: '编辑值',
+      addChild: '添加子项',
+      deleteNode: '删除',
+      saved: '已保存',
+      saving: '保存中…',
+      invalidValue: 'JSON 值无效',
+      duplicateKey: '键名已存在',
+      saveFailed: '保存失败',
+      conflict: '文件已被其他程序修改，请重新加载',
+      reload: '重新加载',
+      confirmDelete: '确认删除该节点？',
+      viewTree: '树形',
+      viewSource: '源码编辑',
+      loadingEditor: '正在加载编辑器…',
+      editorFailed: '编辑器加载失败',
     };
 
     /* --------------------------------------------------------------- decoding */
@@ -396,10 +440,7 @@ window.__ModuleLoader__.load({
     }
 
     function primitiveText(node) {
-      if (node.kind === 'string') {
-        const value = node.value;
-        return JSON.stringify(value.length > 240 ? value.slice(0, 240) + '…' : value);
-      }
+      if (node.kind === 'string') return JSON.stringify(node.value);
       if (node.kind === 'null') return 'null';
       return String(node.value);
     }
@@ -516,6 +557,47 @@ window.__ModuleLoader__.load({
         }));
     }
 
+    /* --------------------------------------------------------------- editing */
+
+    function baseDirectory() {
+      try {
+        const raw = typeof document !== 'undefined' && document.baseURI ? document.baseURI : 'http://localhost/';
+        const url = new URL(raw, 'http://localhost/');
+        url.search = '';
+        url.hash = '';
+        if (!url.pathname.endsWith('/')) url.pathname = url.pathname.replace(/[^/]*$/, '');
+        return url.href;
+      } catch (error) {
+        return 'http://localhost/';
+      }
+    }
+
+    async function readFileText(scope, path) {
+      if (typeof fetch !== 'function') return { ok: false, code: 'no-fetch', message: 'fetch unavailable' };
+      const payload = { sessionId: scope.sessionId, path };
+      if (scope.cwd) payload.cwd = scope.cwd;
+      if (scope.repoRoot) payload.repoRoot = scope.repoRoot;
+      let response;
+      try {
+        response = await fetch(new URL('sidebar/api/fs.read', baseDirectory()).href, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      } catch (error) {
+        return { ok: false, code: 'network', message: String((error && error.message) || error) };
+      }
+      const parsed = await response.json().catch(() => null);
+      if (!response.ok || !parsed || parsed.ok !== true) {
+        return {
+          ok: false,
+          code: (parsed && parsed.error && parsed.error.code) || ('http-' + response.status),
+          message: (parsed && parsed.error && parsed.error.message) || ('HTTP ' + response.status),
+        };
+      }
+      return { ok: true, value: parsed.value };
+    }
+
     function checkGlyph() {
       return h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
         h('path', {
@@ -558,17 +640,20 @@ window.__ModuleLoader__.load({
         tabIndex: -1,
         onClick: copyValue,
       }, valueCopied ? checkGlyph() : copyGlyph());
-      const label = node.parentId < 0
-        ? null
-        : node.inArray
-          ? [
-            h('span', { key: 'k', className: C + '-index', onClick: select }, String(node.key)),
-            h('span', { key: 'c', className: C + '-colon' }, ':'),
-          ]
-          : [
-            h('span', { key: 'k', className: C + '-key', onClick: select }, JSON.stringify(node.key)),
-            h('span', { key: 'c', className: C + '-colon' }, ':'),
-          ];
+      let label;
+      if (node.parentId < 0) {
+        label = null;
+      } else if (node.inArray) {
+        label = [
+          h('span', { key: 'k', className: C + '-index', onClick: select }, String(node.key)),
+          h('span', { key: 'c', className: C + '-colon' }, ':'),
+        ];
+      } else {
+        label = [
+          h('span', { key: 'k', className: C + '-key', onClick: select }, JSON.stringify(node.key)),
+          h('span', { key: 'c', className: C + '-colon' }, ':'),
+        ];
+      }
       let body;
       const commaSpan = comma
         ? h('span', { key: 'm', className: C + '-punct' }, ',')
@@ -667,10 +752,11 @@ window.__ModuleLoader__.load({
         return EN[key] || key;
       }, [rawT]);
 
-      const text = useMemo(
+      const sourceText = useMemo(
         () => (typeof direct === 'string' ? direct : decodeContent(content)),
         [direct, content],
       );
+      const text = sourceText;
       const size = content && content.kind === 'bytes'
         ? content.data.byteLength
         : (typeof props.size === 'number' ? props.size : null);
@@ -685,23 +771,44 @@ window.__ModuleLoader__.load({
       const [activeMatch, setActiveMatch] = useState(0);
       const [copied, setCopied] = useState(false);
       const [range, setRange] = useState({ start: 0, end: FALLBACK_ROWS });
+      const [heightsTick, setHeightsTick] = useState(0);
       const scrollEl = useRef(null);
       const rowsRef = useRef([]);
+      const offsetsRef = useRef([0]);
+      const heightsRef = useRef(new Map());
+      const roRef = useRef(null);
       const frameRef = useRef(0);
       const searchRef = useRef(null);
       const storageKey = STORE_PREFIX + (typeof props.path === 'string' && props.path
         ? props.path
         : (typeof resourceAddress === 'string' ? resourceAddress : 'untitled'));
-
       useEffect(() => {
         setExpanded(readStored(storageKey) || defaultExpanded(tree));
         setSelected(-1);
+        heightsRef.current = new Map();
+        setHeightsTick((current) => current + 1);
         if (scrollEl.current) scrollEl.current.scrollTop = 0;
       }, [tree, storageKey]);
 
+      const pendingWrite = useRef(null);
       useEffect(() => {
-        if (tree) writeStored(storageKey, expanded);
+        if (!tree) return undefined;
+        pendingWrite.current = { key: storageKey, ids: expanded };
+        const timer = setTimeout(() => {
+          if (pendingWrite.current) {
+            writeStored(pendingWrite.current.key, pendingWrite.current.ids);
+            pendingWrite.current = null;
+          }
+        }, 250);
+        return () => clearTimeout(timer);
       }, [tree, expanded, storageKey]);
+
+      useEffect(() => () => {
+        if (pendingWrite.current) {
+          writeStored(pendingWrite.current.key, pendingWrite.current.ids);
+          pendingWrite.current = null;
+        }
+      }, []);
 
       useEffect(() => {
         if (!copied) return undefined;
@@ -775,6 +882,19 @@ window.__ModuleLoader__.load({
         [tree, expanded, filterOpen],
       );
 
+      const offsets = useMemo(() => {
+        const list = [0];
+        let total = 0;
+        const heights = heightsRef.current;
+        for (let i = 0; i < rows.length; i++) {
+          total += heights.get(rows[i].id) || ROW_H;
+          list.push(total);
+        }
+        return list;
+      }, [rows, heightsTick]);
+
+      offsetsRef.current = offsets;
+
       const noMatch = matches !== null && matches.size === 0;
 
       const computeRange = useCallback(() => {
@@ -785,19 +905,67 @@ window.__ModuleLoader__.load({
           setRange((previous) => (previous.start === 0 && previous.end === 0 ? previous : { start: 0, end: 0 }));
           return;
         }
+        const offs = offsetsRef.current;
         const height = el && el.clientHeight ? el.clientHeight : FALLBACK_ROWS * ROW_H;
         const top = el ? el.scrollTop : 0;
-        const start = Math.max(0, Math.min(total - 1, Math.floor(top / ROW_H) - OVERSCAN));
-        const end = Math.min(total, Math.ceil((top + height) / ROW_H) + OVERSCAN);
+        const findIndex = (y) => {
+          let lo = 0;
+          let hi = total - 1;
+          while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (offs[mid + 1] <= y) lo = mid + 1;
+            else hi = mid;
+          }
+          return lo;
+        };
+        const first = findIndex(top);
+        const last = findIndex(top + height);
+        const start = Math.max(0, first - OVERSCAN);
+        const end = Math.min(total, last + 1 + OVERSCAN);
         setRange((previous) => (previous.start === start && previous.end === end ? previous : { start, end }));
       }, []);
 
       rowsRef.current = rows;
 
+      const measureRendered = useCallback(() => {
+        const el = scrollEl.current;
+        if (!el || typeof el.querySelectorAll !== 'function') return;
+        const heights = heightsRef.current;
+        let changed = false;
+        const nodes = el.querySelectorAll('[data-rid]');
+        for (let i = 0; i < nodes.length; i++) {
+          const nodeEl = nodes[i];
+          const raw = typeof nodeEl.getAttribute === 'function' ? nodeEl.getAttribute('data-rid') : null;
+          if (raw == null) continue;
+          const id = raw.indexOf('close:') === 0 ? raw : Number(raw);
+          const measured = typeof nodeEl.getBoundingClientRect === 'function'
+            ? nodeEl.getBoundingClientRect().height
+            : nodeEl.offsetHeight;
+          if (!(measured > 0)) continue;
+          const previous = heights.get(id);
+          if (previous === undefined || Math.abs(previous - measured) > 0.5) {
+            heights.set(id, measured);
+            changed = true;
+          }
+        }
+        if (changed) setHeightsTick((current) => current + 1);
+      }, []);
+
       const attachScroll = useCallback((el) => {
         scrollEl.current = el;
+        if (roRef.current) {
+          roRef.current.disconnect();
+          roRef.current = null;
+        }
+        if (el && typeof ResizeObserver === 'function') {
+          roRef.current = new ResizeObserver(() => {
+            measureRendered();
+            computeRange();
+          });
+          roRef.current.observe(el);
+        }
         if (typeof scrollportRef === 'function') scrollportRef(el);
-      }, [scrollportRef]);
+      }, [scrollportRef, measureRendered, computeRange]);
 
       const scheduleScroll = useCallback(() => {
         if (typeof requestAnimationFrame !== 'function') {
@@ -815,11 +983,20 @@ window.__ModuleLoader__.load({
         if (frameRef.current && typeof cancelAnimationFrame === 'function') {
           cancelAnimationFrame(frameRef.current);
         }
+        if (roRef.current) {
+          roRef.current.disconnect();
+          roRef.current = null;
+        }
       }, []);
 
-      useEffect(() => {
+      useLayoutEffect(() => {
         computeRange();
-      }, [rows, computeRange]);
+        measureRendered();
+      }, [rows, range.start, range.end, computeRange, measureRendered]);
+
+      useLayoutEffect(() => {
+        computeRange();
+      }, [offsets, computeRange]);
 
       useEffect(() => {
         if (matchIds.length === 0) return;
@@ -829,7 +1006,9 @@ window.__ModuleLoader__.load({
         const el = scrollEl.current;
         if (el) {
           const height = el.clientHeight || FALLBACK_ROWS * ROW_H;
-          el.scrollTop = Math.max(0, index * ROW_H - height / 2);
+          const offs = offsetsRef.current;
+          const rowTop = offs[index] != null ? offs[index] : index * ROW_H;
+          el.scrollTop = Math.max(0, rowTop - height / 2);
           computeRange();
         } else {
           setRange({ start: Math.max(0, index - OVERSCAN), end: index + FALLBACK_ROWS });
@@ -953,11 +1132,11 @@ window.__ModuleLoader__.load({
           ? h('div', { className: C + '-empty' }, t('noMatch'))
           : [
             start > 0
-              ? h('div', { key: 'pad-top', className: C + '-pad', style: { height: (start * ROW_H) + 'px' } })
+              ? h('div', { key: 'pad-top', className: C + '-pad', style: { height: offsets[start] + 'px' } })
               : null,
             children,
             end < total
-              ? h('div', { key: 'pad-bottom', className: C + '-pad', style: { height: ((total - end) * ROW_H) + 'px' } })
+              ? h('div', { key: 'pad-bottom', className: C + '-pad', style: { height: (offsets[total] - offsets[end]) + 'px' } })
               : null,
           ]);
       }
@@ -971,7 +1150,7 @@ window.__ModuleLoader__.load({
             if (searchRef.current && typeof searchRef.current.focus === 'function') searchRef.current.focus();
           }
         },
-      }, h('style', null, CSS), toolbar, panel, crumbs);
+      }, toolbar, panel, crumbs);
     }
 
     /* -------------------------------------------------------------- sidebar */
@@ -985,6 +1164,120 @@ window.__ModuleLoader__.load({
       return EN.title;
     };
 
+    let hostEditorPromise = null;
+    const MODE_STORE = new Map();
+    const modeKeyOf = (props) => {
+      const scope = props && props.scope ? props.scope : {};
+      return String(scope.sessionId || '') + '\u0000' + String((props && props.path) || '');
+    };
+    async function loadHostEditor(ctx) {
+      if (hostEditorPromise) return hostEditorPromise;
+      hostEditorPromise = (async () => {
+        const g = typeof globalThis !== 'undefined' ? globalThis : {};
+        const cachedEditor = g.__dshJsonTreeEditorExports__;
+        if (cachedEditor && typeof cachedEditor.TextEditor === 'function') return cachedEditor.TextEditor;
+        const registry = g.__dshChunks__ || (g.__dshChunks__ = {});
+        if (typeof registry.editor !== 'function') {
+          const url = new URL('sidebar/bundle/editor.js', baseDirectory()).href;
+          await new Promise((resolve, reject) => {
+            if (typeof document === 'undefined' || !document.head) {
+              reject(new Error('no document available'));
+              return;
+            }
+            const el = document.createElement('script');
+            el.async = true;
+            el.src = url;
+            el.addEventListener('load', () => { el.remove(); resolve(); }, { once: true });
+            el.addEventListener('error', () => { el.remove(); reject(new Error('failed to load editor chunk')); }, { once: true });
+            document.head.append(el);
+          });
+        }
+        const factory = registry.editor;
+        if (typeof factory !== 'function') throw new Error('editor chunk not registered');
+        let modules = ctx && ctx.modules;
+        if (!modules && ctx && typeof ctx.get === 'function') {
+          try { modules = ctx.get('modules'); } catch (error) { /* ignore */ }
+        }
+        if (!modules && g.__dshSidebarModuleSystem__) modules = g.__dshSidebarModuleSystem__;
+        if (!modules || typeof modules.import !== 'function') throw new Error('module system unavailable');
+        const specs = ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', 'cordis', '@deepseek-ai/dsh-client-ui-slots/client', '@deepseek-ai/dsh-client-ui-primitives/client'];
+        const table = new Map();
+        await Promise.all(specs.map(async (spec) => {
+          try { table.set(spec, await modules.import(spec)); } catch (error) { /* optional external */ }
+        }));
+        const externals = (spec) => {
+          if (!table.has(spec)) throw new Error('missing host module: ' + spec);
+          return table.get(spec);
+        };
+        const loaded = factory(externals);
+        if (!loaded || typeof loaded.TextEditor !== 'function') throw new Error('editor chunk has no TextEditor');
+        g.__dshJsonTreeEditorExports__ = loaded;
+        return loaded.TextEditor;
+      })();
+      try {
+        return await hostEditorPromise;
+      } catch (error) {
+        hostEditorPromise = null;
+        throw error;
+      }
+    }
+
+    function SourceEditorPane(props) {
+      const t = props.t;
+      const ctx = props.ctx;
+      const [state, setState] = useState({ status: 'loading' });
+      const lastSaveState = useRef(null);
+      useEffect(() => {
+        let cancelled = false;
+        setState({ status: 'loading' });
+        loadHostEditor(ctx).then((Editor) => {
+          if (!cancelled) setState({ status: 'ready', Editor });
+        }).catch((error) => {
+          if (!cancelled) setState({ status: 'error', message: String((error && error.message) || error) });
+        });
+        return () => { cancelled = true; };
+      }, [ctx]);
+      useEffect(() => () => {
+        if (typeof props.onToolbarState === 'function') {
+          try { props.onToolbarState(null); } catch (error) { /* ignore */ }
+        }
+      }, []);
+      if (state.status === 'loading') {
+        return h('div', { className: C + '-editor-state' }, h('div', null, t('loadingEditor')));
+      }
+      if (state.status === 'error') {
+        return h('div', { className: C + '-editor-state' },
+          h('div', { className: C + '-editor-state-title' }, t('editorFailed')),
+          h('div', null, state.message));
+      }
+      const Editor = state.Editor;
+      const editorProps = Object.assign({}, props, {
+        viewerId: 'code',
+        onToolbarState: (next) => {
+          /* Our host editor is the code-capable TextEditor with its own
+             preview/edit toggle disabled; it still reports mode "preview".
+             The surrounding sidebar treats "preview" as a markdown-style
+             preview and reloads the whole file after a save (or a fs.write op),
+             which unmounts this viewer and flashes. Report "edit" to the host
+             so its save/file-op reload guards skip that destructive reload. */
+          const forwarded = next && typeof next === 'object' ? Object.assign({}, next, { mode: 'edit' }) : next;
+          if (typeof props.onToolbarState === 'function') props.onToolbarState(forwarded);
+          const saveState = next && next.saveState;
+          const previous = lastSaveState.current;
+          lastSaveState.current = saveState;
+          if (saveState === 'saved' && previous !== 'saved' && typeof props.onSourceSaved === 'function') {
+            readFileText(props.scope, props.path).then((result) => {
+              if (result.ok && result.value && typeof result.value.content === 'string') {
+                try { props.onSourceSaved(result.value.content, result.value.mtimeMs); } catch (error) { /* ignore */ }
+              }
+            }).catch(() => { /* ignore */ });
+          }
+        },
+      });
+      delete editorProps.t;
+      return h('div', { className: C + '-source' }, h(Editor, editorProps));
+    }
+
     function SidebarJsonViewer(props) {
       const t = useCallback((key) => {
         if (typeof translate === 'function') {
@@ -993,13 +1286,68 @@ window.__ModuleLoader__.load({
         }
         return EN[key] || key;
       }, []);
-
-      return h(JsonTreeBody, {
-        text: typeof props.content === 'string' ? props.content : null,
+      const modeKey = modeKeyOf(props);
+      const [mode, setModeState] = useState(() => MODE_STORE.get(modeKey) || 'tree');
+      const setMode = useCallback((next) => {
+        if (next !== 'tree' && next !== 'source') return;
+        MODE_STORE.set(modeKey, next);
+        setModeState(next);
+      }, [modeKey]);
+      useEffect(() => {
+        const stored = MODE_STORE.get(modeKey);
+        setModeState(stored === 'source' ? 'source' : 'tree');
+      }, [modeKey]);
+      const [saved, setSaved] = useState({ key: null, text: null, mtime: undefined });
+      const prevContent = useRef(props.content);
+      useEffect(() => {
+        if (prevContent.current !== props.content) {
+          prevContent.current = props.content;
+          setSaved((current) => (current.key === modeKey && current.text === props.content ? current : { key: null, text: null, mtime: undefined }));
+        }
+      }, [props.content, modeKey]);
+      const hasSaved = saved.key === modeKey && typeof saved.text === 'string';
+      const onSourceSaved = useCallback((text, mtimeMs) => {
+        setSaved({ key: modeKey, text, mtime: mtimeMs });
+      }, [modeKey]);
+      const effectiveText = hasSaved ? saved.text : (typeof props.content === 'string' ? props.content : null);
+      const effectiveMtime = hasSaved && saved.mtime !== undefined ? saved.mtime : props.mtimeMs;
+      const treeView = h(JsonTreeBody, {
+        text: effectiveText,
         path: props.path,
         size: props.size,
+        scope: props.scope,
+        mtimeMs: effectiveMtime,
+        onReload: props.onReload,
         t,
       });
+      /* The host's props.content only refreshes when the sidebar itself
+         reloads; after an in-place save we keep the saved text here, so a
+         remounted source editor (after switching to tree and back) must be
+         seeded with the saved content instead of the stale host snapshot. */
+      const sourceView = h(SourceEditorPane, Object.assign({}, props, {
+        t,
+        onSourceSaved,
+        content: effectiveText,
+        mtimeMs: effectiveMtime,
+      }));
+      return h('div', { className: C + '-root', 'data-json-tree-root': 'true' },
+        h('style', null, CSS),
+        h('div', { className: C + '-modebar' },
+          h('button', {
+            type: 'button',
+            className: C + '-modebtn',
+            'data-mode': 'tree',
+            'data-active': mode === 'tree' ? 'true' : 'false',
+            onClick: () => setMode('tree'),
+          }, t('viewTree')),
+          h('button', {
+            type: 'button',
+            className: C + '-modebtn',
+            'data-mode': 'source',
+            'data-active': mode === 'source' ? 'true' : 'false',
+            onClick: () => setMode('source'),
+          }, t('viewSource'))),
+        mode === 'tree' ? treeView : sourceView);
     }
 
     /* ------------------------------------------------------------------ apply */
