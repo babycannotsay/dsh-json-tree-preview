@@ -1,11 +1,12 @@
 # dsh-json-tree-preview
 
+[中文说明](README.zh-CN.md)
+
 Open a `.json` file in the DeepSeek Harness right sidebar and read it as a **collapsible tree** instead of a wall of text.
 
 ## Features
 
 - Tree view with per-node expand / collapse, indentation guides and colour-coded values (string / number / boolean / null).
-- Expanded containers show their closing bracket (`}` / `]`), with a trailing comma when more siblings follow.
 - Toolbar: **Expand all**, **Collapse all**, **Expand to level** (1–4) and a node count / file size indicator.
 - Search supports scope (All / Keys / Values / Paths), case sensitivity and regular expressions, with a result list (up to 200 matches) and match counter (`3/12`). Matches are walked with `Enter` / `Shift+Enter`; `Ctrl`/`Cmd`+`F` focuses the search box, `Esc` clears it.
 - Click a key or a value to select the node. A bottom bar shows a clickable breadcrumb path (`$ › nested › deep › items › [2]`) and a **Copy path** button.
@@ -18,6 +19,7 @@ Open a `.json` file in the DeepSeek Harness right sidebar and read it as a **col
 - Long string values wrap onto multiple lines instead of being truncated with an ellipsis; row heights are measured so virtual scrolling stays accurate.
 - **Source editor mode**: switch the header between **Tree** and **Source** to open the JSON in the sidebar's full code editor (CodeMirror: syntax highlighting, line numbers, find, undo, `Ctrl`/`Cmd`+`S`, conflict detection).
 - **Read-only tree**: the tree view is for inspection only; all edits go through **Source editor mode**, where the sidebar's code editor handles saving and mtime conflict detection.
+- **Table view for arrays of objects**: when the selected node (or root) is a non-empty array whose elements are all objects, the toolbar shows a **Table** button. Columns are the union of object keys in first-seen order, missing cells show `—`, and the table includes sticky headers, click-to-sort columns (ascending / descending / off), a row limit that can be expanded, and one-click copy of each row as pretty JSON. Nested objects and arrays are shown as compact summaries (`{…} N fields` / `[…] N items`) with a short preview; click one to open a detail panel with syntax-highlighted pretty JSON, copy JSON, locate the node in the tree, and close with `Esc` or the backdrop.
 
 ## Install
 

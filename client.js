@@ -36,14 +36,14 @@ window.__ModuleLoader__.load({
     const OVERSCAN = 30;
     const FALLBACK_ROWS = 60;
     const EXTENSIONS = ['json', 'jsonc', 'json5'];
-    const VERSION = '1.6.1';
+    const VERSION = '1.7.3';
 
     /* ------------------------------------------------------------------ style */
 
     const CSS = `
 .${C}{--jt-key:#e45649;--jt-str:#50a14f;--jt-num:#986801;--jt-bool:#0184bc;--jt-null:#a626a4;--jt-punct:#383a42;position:relative;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);container-type:inline-size;font-family:ui-monospace,"SFMono-Regular","Cascadia Mono",Consolas,"Liberation Mono",monospace}
 body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a66;--jt-bool:#61afef;--jt-null:#c678dd;--jt-punct:#abb2bf}
-.${C}-root{display:flex;flex-direction:column;height:100%;min-height:0}
+    .${C}-root{display:flex;flex-direction:column;height:100%;min-height:0;flex:1 1 auto}
 .${C}-root>.${C}{flex:1 1 auto;height:auto;min-height:0}
 .${C}-modebar{flex:none;display:flex;align-items:center;gap:4px;padding:5px 8px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
 .${C}-modebtn{appearance:none;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:1;padding:4px 9px;cursor:pointer}
@@ -130,6 +130,41 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
 .${C}-result[data-active="true"]{background:var(--dsw-alias-interactive-bg-active)}
 .${C}-result-path{flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-brand-primary)}
 .${C}-result-val{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary)}
+.${C}-btn[data-active="true"]{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-active)}
+.${C}-table-panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.${C}-table-head{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);min-width:0}
+.${C}-table-path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary);font-size:11px}
+.${C}-table-meta{flex:none;color:var(--dsw-alias-label-tertiary);font-size:10.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.${C}-table-wrap{flex:1 1 auto;min-height:0;overflow:auto}
+.${C}-table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:12px}
+.${C}-th{position:sticky;top:0;z-index:2;background:var(--dsw-alias-bg-layer-1);border-bottom:1px solid var(--dsw-alias-border-l1);padding:0;white-space:nowrap}
+.${C}-th-idx{position:sticky;left:0;z-index:3;width:44px;min-width:44px;color:var(--dsw-alias-label-tertiary);font-size:10px;font-weight:500;text-align:center;padding:6px 4px}
+.${C}-th-btn{display:flex;align-items:center;gap:4px;width:100%;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;font-weight:600;padding:6px 10px;cursor:pointer;text-align:left;white-space:nowrap}
+.${C}-th-btn:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
+.${C}-sort{color:var(--dsw-alias-brand-primary);font-size:9px}
+.${C}-tr:hover .${C}-td{background:var(--dsw-alias-bg-layer-1)}
+.${C}-td{padding:5px 10px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 55%,transparent);max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.${C}-td-idx{position:sticky;left:0;z-index:1;width:44px;min-width:44px;padding:2px 4px;background:var(--dsw-alias-bg-base);text-align:center}
+.${C}-tr:hover .${C}-td-idx{background:var(--dsw-alias-bg-layer-1)}
+.${C}-row-btn{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:20px;border:0;border-radius:4px;background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;font-size:10.5px;font-variant-numeric:tabular-nums;cursor:pointer;padding:0 4px}
+.${C}-row-btn:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
+.${C}-row-btn[data-copied="true"]{color:var(--dsw-alias-state-success-primary)}
+.${C}-td .${C}-prim{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.${C}-table-container{color:var(--dsw-alias-label-secondary);font-size:11px}
+.${C}-table-cell{display:flex;align-items:center;gap:5px;width:100%;min-width:0;padding:0;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;text-align:left;cursor:pointer}
+.${C}-table-cell:hover{color:var(--dsw-alias-label-primary)}
+.${C}-table-cell-kind{flex:none;color:var(--dsw-alias-brand-primary);font-weight:600}
+.${C}-table-cell-count{flex:none;color:var(--dsw-alias-label-secondary)}
+.${C}-table-cell-preview{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.72}
+.${C}-table-detail{position:absolute;inset:0;z-index:6;display:flex;justify-content:flex-end;background:color-mix(in srgb,var(--dsw-alias-bg-base) 35%,transparent)}
+.${C}-detail-panel{display:flex;flex-direction:column;width:min(520px,94%);height:100%;min-height:0;background:var(--dsw-alias-bg-base);border-left:1px solid var(--dsw-alias-border-l1);box-shadow:-8px 0 24px rgba(0,0,0,.16)}
+.${C}-detail-head{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);min-width:0}
+.${C}-detail-title{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:600}
+.${C}-detail-path{font-weight:400;font-size:10.5px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.${C}-detail-actions{flex:none;display:flex;align-items:center;gap:4px}
+.${C}-detail-json{flex:1 1 auto;min-height:0;margin:0;padding:12px 14px;overflow:auto;font-family:inherit;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.${C}-table-empty{color:var(--dsw-alias-label-tertiary)}
+.${C}-table-foot{flex:none;display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font-size:11px;color:var(--dsw-alias-label-secondary)}
 @container (max-width:340px){.${C}-stat{display:none}.${C}-btn-label{display:none}.${C}-count{display:none}}
     `;
 
@@ -178,6 +213,18 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       locateSource: 'Locate in source',
       loadingEditor: 'Loading editor…',
       editorFailed: 'Editor failed to load',
+      viewTable: 'Table',
+      tableBack: 'Back to tree',
+      tableRows: 'rows',
+      tableCols: 'columns',
+      tableMore: 'Show more',
+      copyRow: 'Copy row',
+      tableFields: 'fields',
+      tableItems: 'items',
+      tableCellDetails: 'Cell details',
+      copyJson: 'Copy JSON',
+      locateTree: 'Locate in tree',
+      close: 'Close',
     };
     const ZH = {
       title: 'JSON 树',
@@ -222,6 +269,18 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       locateSource: '定位源码',
       loadingEditor: '正在加载编辑器…',
       editorFailed: '编辑器加载失败',
+      viewTable: '表格',
+      tableBack: '返回树形',
+      tableRows: '行',
+      tableCols: '列',
+      tableMore: '显示更多',
+      copyRow: '复制此行',
+      tableFields: '个字段',
+      tableItems: '项',
+      tableCellDetails: '单元格详情',
+      copyJson: '复制 JSON',
+      locateTree: '在树形中定位',
+      close: '关闭',
     };
 
     /* --------------------------------------------------------------- decoding */
@@ -333,10 +392,10 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         }
         fail();
       };
-      const value = (path) => {
+      const value = (path, at) => {
         ws();
         if (i >= len) fail();
-        map.set(path === '' ? '$' : path, i);
+        map.set(path === '' ? '$' : path, at == null ? i : at);
         const ch = text[i];
         if (ch === '{') {
           i++;
@@ -355,7 +414,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
             const next = /^[A-Za-z_$][\w$]*$/.test(keyText)
               ? (path ? path + '.' + keyText : keyText)
               : path + '[' + JSON.stringify(keyText) + ']';
-            value(next);
+            value(next, keyStart);
             ws();
             if (text[i] === ',') {
               i++;
@@ -502,8 +561,70 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       return node.kind === 'object' || node.kind === 'array';
     }
 
+    function isObjectArray(tree, node) {
+      if (!tree || !node || node.kind !== 'array') return false;
+      const ids = node.childIds;
+      if (!ids || ids.length === 0) return false;
+      for (let i = 0; i < ids.length; i++) {
+        const child = tree.nodes[ids[i]];
+        if (!child || child.kind !== 'object') return false;
+      }
+      return true;
+    }
+
+    function buildTableInfo(tree, arrayNode) {
+      const columns = [];
+      const seen = new Set();
+      const rows = [];
+      const ids = arrayNode.childIds || [];
+      for (let i = 0; i < ids.length; i++) {
+        const child = tree.nodes[ids[i]];
+        const cells = new Map();
+        const keys = child.childIds || [];
+        for (let j = 0; j < keys.length; j++) {
+          const field = tree.nodes[keys[j]];
+          const key = String(field.key);
+          if (!seen.has(key)) {
+            seen.add(key);
+            columns.push(key);
+          }
+          cells.set(key, field);
+        }
+        rows.push({ index: i, id: child.id, value: child.value, cells });
+      }
+      return { columns, rows };
+    }
+
+    function tableCellText(node) {
+      if (!node) return '';
+      if (isContainer(node)) {
+        try {
+          const compact = JSON.stringify(node.value);
+          return compact == null ? String(node.value) : compact;
+        } catch (error) {
+          return '';
+        }
+      }
+      return primitiveText(node);
+    }
+
+    function tableCellTitle(node) {
+      if (!node) return '';
+      if (isContainer(node)) {
+        try {
+          const pretty = JSON.stringify(node.value, null, 2);
+          return pretty == null ? String(node.value) : pretty;
+        } catch (error) {
+          return '';
+        }
+      }
+      return node.kind === 'string' ? node.value : primitiveText(node);
+    }
+
     function shortPrimitive(value) {
       if (value === null) return 'null';
+      if (Array.isArray(value)) return '[… ' + value.length + ']';
+      if (typeof value === 'object') return '{… ' + Object.keys(value).length + '}';
       if (typeof value === 'string') {
         return JSON.stringify(value.length > 16 ? value.slice(0, 16) + '…' : value);
       }
@@ -617,6 +738,12 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
           d: 'M2 7.5 6 4l4 3.5',
           stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round',
         }));
+    }
+
+    function tableGlyph() {
+      return h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true },
+        h('rect', { x: 1.5, y: 2, width: 9, height: 8, rx: 1, stroke: 'currentColor', strokeWidth: 1.2 }),
+        h('path', { d: 'M1.5 4.7h9M4.6 4.7v5.3', stroke: 'currentColor', strokeWidth: 1.2 }));
     }
 
     /* ------------------------------------------------------------------- rows */
@@ -915,6 +1042,263 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       }, guides, h('span', { className: C + '-punct ' + C + '-brace' }, bracket));
     });
 
+    /* ------------------------------------------------------------------ table */
+
+    function tableHeadButton(label, sortKey, sort, onToggle) {
+      const active = sort.key === sortKey;
+      const arrow = active ? (sort.dir === 1 ? '▲' : '▼') : '';
+      return h('th', {
+        key: sortKey,
+        className: C + '-th',
+        scope: 'col',
+        'aria-sort': active ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none',
+      }, h('button', {
+        type: 'button',
+        className: C + '-th-btn',
+        title: label,
+        onClick: () => onToggle(sortKey),
+      }, label, arrow ? h('span', { className: C + '-sort' }, arrow) : null));
+    }
+
+    function tableSortValue(node) {
+      if (!node) return { missing: true, type: 0, value: '' };
+      if (node.kind === 'number') return { missing: false, type: 1, value: node.value };
+      if (node.kind === 'boolean') return { missing: false, type: 2, value: node.value ? 1 : 0 };
+      if (node.kind === 'null') return { missing: false, type: 3, value: '' };
+      if (isContainer(node)) {
+        const count = node.kind === 'array' ? node.value.length : Object.keys(node.value).length;
+        return { missing: false, type: node.kind === 'array' ? 5 : 6, value: count };
+      }
+      return { missing: false, type: 4, value: tableCellText(node).toLowerCase() };
+    }
+
+    function compareTableRows(a, b, sortKey) {
+      const av = tableSortValue(a.cells.get(sortKey));
+      const bv = tableSortValue(b.cells.get(sortKey));
+      if (av.missing && bv.missing) return 0;
+      if (av.missing) return 1;
+      if (bv.missing) return -1;
+      if (av.type !== bv.type) return av.type - bv.type;
+      if (av.type === 4) return String(av.value).localeCompare(String(bv.value), undefined, { numeric: true, sensitivity: 'base' });
+      if (av.value < bv.value) return -1;
+      if (av.value > bv.value) return 1;
+      return 0;
+    }
+
+    function highlightJson(pretty) {
+      const out = [];
+      const re = /("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false)\b|\b(null)\b|([{}\[\],:])/g;
+      let last = 0;
+      let match;
+      let index = 0;
+      while ((match = re.exec(pretty))) {
+        if (match.index > last) out.push(pretty.slice(last, match.index));
+        if (match[1] != null) {
+          if (match[2]) {
+            out.push(h('span', { key: index++, className: C + '-key' }, match[1]));
+            out.push(h('span', { key: index++, className: C + '-punct' }, match[2]));
+          } else {
+            out.push(h('span', { key: index++, className: C + '-prim', 'data-kind': 'string' }, match[1]));
+          }
+        } else if (match[3] != null) {
+          out.push(h('span', { key: index++, className: C + '-prim', 'data-kind': 'number' }, match[3]));
+        } else if (match[4] != null) {
+          out.push(h('span', { key: index++, className: C + '-prim', 'data-kind': 'boolean' }, match[4]));
+        } else if (match[5] != null) {
+          out.push(h('span', { key: index++, className: C + '-prim', 'data-kind': 'null' }, match[5]));
+        } else {
+          out.push(h('span', { key: index++, className: C + '-punct' }, match[6]));
+        }
+        last = re.lastIndex;
+      }
+      if (last < pretty.length) out.push(pretty.slice(last));
+      return out;
+    }
+
+    function TableView(props) {
+      const { tree, node, t, onBack, onReveal } = props;
+      const info = useMemo(() => buildTableInfo(tree, node), [tree, node]);
+      const [sort, setSort] = useState({ key: null, dir: 1 });
+      const [limit, setLimit] = useState(200);
+      const [copiedRow, setCopiedRow] = useState(-1);
+      const [detail, setDetail] = useState(null);
+      const [copiedDetail, setCopiedDetail] = useState(false);
+      useEffect(() => {
+        setSort({ key: null, dir: 1 });
+        setLimit(200);
+        setCopiedRow(-1);
+        setDetail(null);
+      }, [node.id]);
+      useEffect(() => {
+        if (!detail) return undefined;
+        const onKey = (event) => {
+          if (event && event.key === 'Escape') setDetail(null);
+        };
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+          window.addEventListener('keydown', onKey);
+          return () => window.removeEventListener('keydown', onKey);
+        }
+        return undefined;
+      }, [detail]);
+      useEffect(() => {
+        if (copiedRow < 0) return undefined;
+        const timer = setTimeout(() => setCopiedRow(-1), 1200);
+        return () => clearTimeout(timer);
+      }, [copiedRow]);
+      useEffect(() => {
+        if (!copiedDetail) return undefined;
+        const timer = setTimeout(() => setCopiedDetail(false), 1400);
+        return () => clearTimeout(timer);
+      }, [copiedDetail]);
+      const toggleSort = (key) => {
+        setSort((previous) => {
+          if (previous.key !== key) return { key, dir: 1 };
+          if (previous.dir === 1) return { key, dir: -1 };
+          return { key: null, dir: 1 };
+        });
+      };
+      const sortedRows = useMemo(() => {
+        if (!sort.key) return info.rows;
+        const list = info.rows.slice();
+        list.sort((a, b) => {
+          const result = compareTableRows(a, b, sort.key);
+          if (result !== 0) return result * sort.dir;
+          return a.index - b.index;
+        });
+        return list;
+      }, [info, sort]);
+      const visible = sortedRows.slice(0, limit);
+      const path = nodePath(tree, node);
+      const head = h('div', { className: C + '-table-head' },
+        h('button', {
+          type: 'button',
+          className: C + '-btn',
+          onClick: onBack,
+        }, '← ' + t('tableBack')),
+        h('span', { className: C + '-table-path', title: path }, path),
+        h('span', { className: C + '-table-meta' },
+          info.rows.length + ' ' + t('tableRows') + ' · ' + info.columns.length + ' ' + t('tableCols')));
+      const headRow = h('tr', null, [
+        h('th', { key: '#', className: C + '-th ' + C + '-th-idx', scope: 'col' }, '#'),
+        ...info.columns.map((column) => tableHeadButton(column, column, sort, toggleSort)),
+      ]);
+      const bodyRows = visible.map((row) => h('tr', {
+        key: row.id,
+        className: C + '-tr',
+        'data-row': 'true',
+      }, [
+        h('td', { key: '#', className: C + '-td ' + C + '-td-idx' },
+          h('button', {
+            type: 'button',
+            className: C + '-row-btn',
+            title: t('copyRow'),
+            'data-copied': copiedRow === row.id ? 'true' : 'false',
+            onClick: () => {
+              if (copyText(JSON.stringify(row.value, null, 2))) setCopiedRow(row.id);
+            },
+          }, copiedRow === row.id ? '✓' : String(row.index))),
+        ...info.columns.map((column) => {
+          const cell = row.cells.get(column);
+          if (!cell) {
+            return h('td', { key: column, className: C + '-td' },
+              h('span', { className: C + '-table-empty' }, '—'));
+          }
+          const container = isContainer(cell);
+          if (container) {
+            const count = cell.kind === 'array' ? cell.value.length : Object.keys(cell.value).length;
+            const preview = containerPreview(cell.value, cell.kind);
+            return h('td', {
+              key: column,
+              className: C + '-td',
+            }, h('button', {
+              type: 'button',
+              className: C + '-table-cell',
+              title: t('tableCellDetails') + ' · ' + tableCellTitle(cell),
+              'data-cell-container': cell.kind,
+              onClick: (event) => {
+                if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                setCopiedDetail(false);
+                setDetail({ node: cell, column, rowId: row.id });
+              },
+            },
+              h('span', { className: C + '-table-cell-kind' }, cell.kind === 'array' ? '[…]' : '{…}'),
+              h('span', { className: C + '-table-cell-count' }, count + ' ' + t(cell.kind === 'array' ? 'tableItems' : 'tableFields')),
+              preview ? h('span', { className: C + '-table-cell-preview' }, preview) : null));
+          }
+          return h('td', {
+            key: column,
+            className: C + '-td',
+            title: tableCellTitle(cell),
+          }, h('span', {
+            className: C + '-prim' + (container ? ' ' + C + '-table-container' : ''),
+            'data-kind': cell.kind,
+          }, tableCellText(cell)));
+        }),
+      ]));
+      const table = h('div', { className: C + '-table-wrap' },
+        h('table', { className: C + '-table' },
+          h('thead', null, headRow),
+          h('tbody', null, bodyRows)));
+      const foot = h('div', { className: C + '-table-foot' },
+        h('span', null, visible.length + ' / ' + info.rows.length + ' ' + t('tableRows')),
+        sortedRows.length > visible.length
+          ? h('button', {
+            type: 'button',
+            className: C + '-btn',
+            onClick: () => setLimit((value) => value + 200),
+          }, t('tableMore'))
+          : null);
+      const detailPath = detail ? nodePath(tree, detail.node) : '';
+      const detailPretty = detail ? JSON.stringify(detail.node.value, null, 2) : '';
+      const detailView = detail ? h('div', {
+        className: C + '-table-detail',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': t('tableCellDetails'),
+        'data-table-detail': 'true',
+        onClick: () => setDetail(null),
+      }, h('div', {
+        className: C + '-detail-panel',
+        onClick: (event) => {
+          if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+        },
+      },
+        h('div', { className: C + '-detail-head' },
+          h('div', { className: C + '-detail-title' },
+            h('span', null, t('tableCellDetails') + ' · ' + detail.column),
+            h('span', { className: C + '-detail-path', title: detailPath }, detailPath)),
+          h('div', { className: C + '-detail-actions' },
+            h('button', {
+              type: 'button',
+              className: C + '-copy',
+              title: t('copyJson'),
+              'data-detail-copy': 'true',
+              onClick: () => { if (copyText(detailPretty)) setCopiedDetail(true); },
+            }, copiedDetail ? t('copied') : t('copyJson')),
+            onReveal ? h('button', {
+              type: 'button',
+              className: C + '-copy',
+              title: t('locateTree'),
+              'data-detail-reveal': 'true',
+              onClick: () => {
+                const id = detail.node.id;
+                setDetail(null);
+                onReveal(id);
+              },
+            }, t('locateTree')) : null,
+            h('button', {
+              type: 'button',
+              className: C + '-copy',
+              title: t('close'),
+              'aria-label': t('close'),
+              'data-detail-close': 'true',
+              onClick: () => setDetail(null),
+            }, '×'))),
+        h('pre', { className: C + '-detail-json' }, highlightJson(detailPretty)))) : null;
+      return h('div', { className: C + '-table-panel', 'data-table': 'true' },
+        head, table, foot, detailView);
+    }
+
     /* ------------------------------------------------------------------- body */
 
     function JsonTreeBody(props) {
@@ -942,13 +1326,25 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       const parsed = useMemo(() => (text == null ? null : parseDocument(text, tolerant)), [text, tolerant]);
       const tree = useMemo(() => (parsed && parsed.ok ? buildTree(parsed.value) : null), [parsed]);
 
+      const storageKey = STORE_PREFIX + (typeof props.path === 'string' && props.path
+        ? props.path
+        : (typeof resourceAddress === 'string' ? resourceAddress : 'untitled'));
+      const savedState = readTreeState(storageKey);
       const [expanded, setExpanded] = useState(() => defaultExpanded(tree));
-      const [query, setQuery] = useState('');
-      const [scope, setScope] = useState('all');
-      const [caseSensitive, setCaseSensitive] = useState(false);
-      const [useRegex, setUseRegex] = useState(false);
+      const [query, setQuery] = useState(() => (savedState && typeof savedState.query === 'string' ? savedState.query : ''));
+      const [scope, setScope] = useState(() => (savedState && (savedState.scope === 'keys' || savedState.scope === 'values' || savedState.scope === 'path') ? savedState.scope : 'all'));
+      const [caseSensitive, setCaseSensitive] = useState(() => !!(savedState && savedState.caseSensitive));
+      const [useRegex, setUseRegex] = useState(() => !!(savedState && savedState.useRegex));
       const [selected, setSelected] = useState(-1);
-      const [activeMatch, setActiveMatch] = useState(0);
+      const [activeMatch, setActiveMatch] = useState(() => (savedState && typeof savedState.activeMatch === 'number' && savedState.activeMatch >= 0 ? savedState.activeMatch : 0));
+      const [forcedOpen, setForcedOpen] = useState(() => new Set(
+        savedState && Array.isArray(savedState.forcedOpen) ? savedState.forcedOpen.filter((id) => typeof id === 'number') : [],
+      ));
+      const [closedOpen, setClosedOpen] = useState(() => new Set(
+        savedState && Array.isArray(savedState.closedOpen) ? savedState.closedOpen.filter((id) => typeof id === 'number') : [],
+      ));
+      const [tableOpen, setTableOpen] = useState(false);
+      const [tableId, setTableId] = useState(-1);
       const [copied, setCopied] = useState(false);
       const [range, setRange] = useState({ start: 0, end: FALLBACK_ROWS });
       const [heightsTick, setHeightsTick] = useState(0);
@@ -963,18 +1359,42 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       const focusSelectedRef = useRef(false);
       const pendingRevealRef = useRef(null);
       const sourceMapRef = useRef({ text: null, map: null });
-      const storageKey = STORE_PREFIX + (typeof props.path === 'string' && props.path
-        ? props.path
-        : (typeof resourceAddress === 'string' ? resourceAddress : 'untitled'));
+      const stateKeyRef = useRef(storageKey);
+      const filterOpenRef = useRef(null);
+      const effectiveOpenRef = useRef(null);
       useEffect(() => {
         setExpanded(readStored(storageKey) || defaultExpanded(tree));
         const state = readTreeState(storageKey);
         const restored = tree && state && state.selectedPath ? findNodeByPath(tree, state.selectedPath) : -1;
         setSelected(restored);
+        setQuery(state && typeof state.query === 'string' ? state.query : '');
+        setScope(state && (state.scope === 'keys' || state.scope === 'values' || state.scope === 'path') ? state.scope : 'all');
+        setCaseSensitive(!!(state && state.caseSensitive));
+        setUseRegex(!!(state && state.useRegex));
+        setActiveMatch(state && typeof state.activeMatch === 'number' && state.activeMatch >= 0 ? state.activeMatch : 0);
+        setForcedOpen(new Set(state && Array.isArray(state.forcedOpen) ? state.forcedOpen.filter((id) => typeof id === 'number') : []));
+        setClosedOpen(new Set(state && Array.isArray(state.closedOpen) ? state.closedOpen.filter((id) => typeof id === 'number') : []));
+        lastNeedleRef.current = state && typeof state.query === 'string' ? state.query.trim() : '';
         heightsRef.current = new Map();
         setHeightsTick((current) => current + 1);
         restoreScrollRef.current = state && typeof state.scrollTop === 'number' ? state.scrollTop : 0;
       }, [tree, storageKey]);
+
+      useEffect(() => {
+        if (stateKeyRef.current !== storageKey) {
+          stateKeyRef.current = storageKey;
+          return;
+        }
+        writeTreeState(storageKey, {
+          query,
+          scope,
+          caseSensitive,
+          useRegex,
+          activeMatch,
+          forcedOpen: Array.from(forcedOpen),
+          closedOpen: Array.from(closedOpen),
+        });
+      }, [query, scope, caseSensitive, useRegex, activeMatch, forcedOpen, closedOpen, storageKey]);
 
       useEffect(() => {
         if (!tree || selected < 0 || !tree.nodes[selected]) return;
@@ -1014,6 +1434,37 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       }, [copied]);
 
       const toggle = useCallback((id) => {
+        if (filterOpenRef.current) {
+          const wasOpen = !!(effectiveOpenRef.current && effectiveOpenRef.current.has(id));
+          if (wasOpen) {
+            setClosedOpen((previous) => {
+              if (previous.has(id)) return previous;
+              const next = new Set(previous);
+              next.add(id);
+              return next;
+            });
+            setForcedOpen((previous) => {
+              if (!previous.has(id)) return previous;
+              const next = new Set(previous);
+              next.delete(id);
+              return next;
+            });
+          } else {
+            setClosedOpen((previous) => {
+              if (!previous.has(id)) return previous;
+              const next = new Set(previous);
+              next.delete(id);
+              return next;
+            });
+            setForcedOpen((previous) => {
+              if (previous.has(id)) return previous;
+              const next = new Set(previous);
+              next.add(id);
+              return next;
+            });
+          }
+          return;
+        }
         setExpanded((previous) => {
           const next = new Set(previous);
           if (next.has(id)) next.delete(id); else next.add(id);
@@ -1027,12 +1478,26 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         for (let i = 0; i < tree.nodes.length; i++) {
           if (isContainer(tree.nodes[i])) next.add(tree.nodes[i].id);
         }
+        if (filterOpenRef.current) {
+          setForcedOpen(next);
+          setClosedOpen(new Set());
+          return;
+        }
         setExpanded(next);
       }, [tree]);
 
       const collapseAll = useCallback(() => {
+        if (tree && filterOpenRef.current) {
+          const next = new Set();
+          for (let i = 0; i < tree.nodes.length; i++) {
+            if (isContainer(tree.nodes[i])) next.add(tree.nodes[i].id);
+          }
+          setForcedOpen(new Set());
+          setClosedOpen(next);
+          return;
+        }
         setExpanded(new Set());
-      }, []);
+      }, [tree]);
 
       const expandToLevel = useCallback((level) => {
         if (!tree) return;
@@ -1040,6 +1505,16 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         for (let i = 0; i < tree.nodes.length; i++) {
           const node = tree.nodes[i];
           if (isContainer(node) && node.depth < level) next.add(node.id);
+        }
+        if (filterOpenRef.current) {
+          const closed = new Set();
+          for (let i = 0; i < tree.nodes.length; i++) {
+            const node = tree.nodes[i];
+            if (isContainer(node) && node.depth >= level) closed.add(node.id);
+          }
+          setForcedOpen(next);
+          setClosedOpen(closed);
+          return;
         }
         setExpanded(next);
       }, [tree]);
@@ -1090,8 +1565,14 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         return ids;
       }, [tree, matches]);
 
+      const lastNeedleRef = useRef(needle);
       useEffect(() => {
-        setActiveMatch(0);
+        if (lastNeedleRef.current !== needle) {
+          lastNeedleRef.current = needle;
+          setActiveMatch(0);
+          setForcedOpen(new Set());
+          setClosedOpen(new Set());
+        }
       }, [needle]);
 
       const filterOpen = useMemo(() => {
@@ -1106,10 +1587,21 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         });
         return open;
       }, [tree, matches]);
+      filterOpenRef.current = filterOpen;
+
+      const effectiveOpen = useMemo(() => {
+        if (!filterOpen) return null;
+        if (forcedOpen.size === 0 && closedOpen.size === 0) return filterOpen;
+        const next = new Set(filterOpen);
+        forcedOpen.forEach((id) => next.add(id));
+        closedOpen.forEach((id) => next.delete(id));
+        return next;
+      }, [filterOpen, forcedOpen, closedOpen]);
+      effectiveOpenRef.current = effectiveOpen;
 
       const rows = useMemo(
-        () => (tree ? computeRows(tree, expanded, filterOpen) : []),
-        [tree, expanded, filterOpen],
+        () => (tree ? computeRows(tree, expanded, effectiveOpen) : []),
+        [tree, expanded, effectiveOpen],
       );
 
       const offsets = useMemo(() => {
@@ -1163,6 +1655,24 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         }
       }, [storageKey]);
 
+      const centerRenderedRow = useCallback((id) => {
+        const el = scrollEl.current;
+        if (!el || typeof el.querySelector !== 'function') return false;
+        const rowEl = el.querySelector('[data-rid="' + id + '"]');
+        if (!rowEl || typeof rowEl.getBoundingClientRect !== 'function'
+          || typeof el.getBoundingClientRect !== 'function') {
+          return !!rowEl;
+        }
+        const viewRect = el.getBoundingClientRect();
+        const rect = rowEl.getBoundingClientRect();
+        const delta = rect.top - viewRect.top - (el.clientHeight - rect.height) / 2;
+        if (Math.abs(delta) > 2) {
+          el.scrollTop = Math.max(0, el.scrollTop + delta);
+          computeRange();
+        }
+        return true;
+      }, [computeRange]);
+
       const scrollToRowId = useCallback((id) => {
         const index = rowsRef.current.findIndex((row) => row.id === id);
         if (index < 0) return false;
@@ -1187,28 +1697,57 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       const revealNode = useCallback((id, focus, openSelf) => {
         if (!tree || !tree.nodes[id]) return;
         const target = tree.nodes[id];
-        setExpanded((previous) => {
-          const next = new Set(previous);
-          let current = tree.nodes[id];
-          while (current && current.parentId >= 0) {
-            next.add(current.parentId);
-            current = tree.nodes[current.parentId];
+        if (!filterOpen) {
+          setExpanded((previous) => {
+            const next = new Set(previous);
+            let current = tree.nodes[id];
+            while (current && current.parentId >= 0) {
+              next.add(current.parentId);
+              current = tree.nodes[current.parentId];
+            }
+            if (openSelf && target && isContainer(target) && target.childCount > 0) next.add(id);
+            return next;
+          });
+        } else {
+          setClosedOpen((previous) => {
+            if (previous.size === 0) return previous;
+            const next = new Set(previous);
+            let changed = false;
+            let current = tree.nodes[id];
+            while (current && current.parentId >= 0) {
+              if (next.delete(current.parentId)) changed = true;
+              current = tree.nodes[current.parentId];
+            }
+            if (openSelf && target && isContainer(target) && target.childCount > 0 && next.delete(id)) changed = true;
+            return changed ? next : previous;
+          });
+          if (openSelf && target && isContainer(target) && target.childCount > 0) {
+            setForcedOpen((previous) => {
+              if (previous.has(id)) return previous;
+              const next = new Set(previous);
+              next.add(id);
+              return next;
+            });
           }
-          if (openSelf && target && isContainer(target) && target.childCount > 0) next.add(id);
-          return next;
-        });
+        }
+        const matchIndex = matchIds.indexOf(id);
+        if (matchIndex >= 0) setActiveMatch(matchIndex);
         if (focus) focusSelectedRef.current = true;
         setSelected(id);
-        if (!scrollToRowId(id)) pendingRevealRef.current = id;
-      }, [tree, scrollToRowId]);
+        pendingRevealRef.current = id;
+        scrollToRowId(id);
+      }, [tree, filterOpen, matchIds, scrollToRowId]);
 
       useEffect(() => {
         const id = pendingRevealRef.current;
         if (id == null) return;
         if (!rows.some((row) => row.id === id)) return;
-        pendingRevealRef.current = null;
-        scrollToRowId(id);
-      }, [rows, scrollToRowId]);
+        if (centerRenderedRow(id)) {
+          pendingRevealRef.current = null;
+        } else {
+          scrollToRowId(id);
+        }
+      }, [rows, range.start, range.end, centerRenderedRow, scrollToRowId]);
 
       useEffect(() => {
         if (restoreScrollRef.current == null) return undefined;
@@ -1244,7 +1783,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         const visible = rowsRef.current.filter((row) => !row.isClose);
         if (visible.length === 0) return;
         const index = visible.findIndex((row) => row.id === selected);
-        const openOf = (id) => (filterOpen ? filterOpen.has(id) : expanded.has(id));
+        const openOf = (id) => (effectiveOpen ? effectiveOpen.has(id) : expanded.has(id));
         const current = selected >= 0 && tree.nodes[selected] ? tree.nodes[selected] : null;
         const key = event.key;
         if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
@@ -1262,11 +1801,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
           if (!isContainer(current) || current.childCount === 0) return;
           event.preventDefault();
           if (!openOf(current.id)) {
-            setExpanded((previous) => {
-              const next = new Set(previous);
-              next.add(current.id);
-              return next;
-            });
+            toggle(current.id);
           } else {
             const child = current.childIds[0];
             if (child != null) selectRow(child, true);
@@ -1274,11 +1809,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         } else if (key === 'ArrowLeft') {
           event.preventDefault();
           if (isContainer(current) && current.childCount > 0 && openOf(current.id)) {
-            setExpanded((previous) => {
-              const next = new Set(previous);
-              next.delete(current.id);
-              return next;
-            });
+            toggle(current.id);
           } else if (current.parentId >= 0) {
             selectRow(current.parentId, true);
           }
@@ -1286,14 +1817,10 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
           if (isContainer(current) && current.childCount > 0) {
             event.preventDefault();
             const id = current.id;
-            setExpanded((previous) => {
-              const next = new Set(previous);
-              if (next.has(id)) next.delete(id); else next.add(id);
-              return next;
-            });
+            toggle(id);
           }
         }
-      }, [tree, selected, expanded, filterOpen, selectRow]);
+      }, [tree, selected, expanded, effectiveOpen, toggle, selectRow]);
 
       const measureRendered = useCallback(() => {
         const el = scrollEl.current;
@@ -1371,7 +1898,8 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
       useEffect(() => {
         if (matchIds.length === 0) return;
         const id = matchIds[Math.min(activeMatch, matchIds.length - 1)];
-        const index = rows.findIndex((node) => node.id === id);
+        const currentRows = rowsRef.current;
+        const index = currentRows.findIndex((node) => node.id === id);
         if (index < 0) return;
         const el = scrollEl.current;
         if (el) {
@@ -1380,10 +1908,11 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
           const rowTop = offs[index] != null ? offs[index] : index * ROW_H;
           el.scrollTop = Math.max(0, rowTop - height / 2);
           computeRange();
+          pendingRevealRef.current = id;
         } else {
           setRange({ start: Math.max(0, index - OVERSCAN), end: index + FALLBACK_ROWS });
         }
-      }, [matchIds, activeMatch, rows, computeRange]);
+      }, [matchIds, activeMatch, computeRange]);
 
       const step = useCallback((delta) => {
         setActiveMatch((current) => {
@@ -1395,6 +1924,25 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
 
       const chosen = tree && selected >= 0 && selected < tree.nodes.length ? tree.nodes[selected] : null;
       const chosenPath = chosen ? nodePath(tree, chosen) : '';
+      const rootNode = tree ? tree.nodes[tree.rootId] : null;
+      const tableCandidate = chosen && isObjectArray(tree, chosen)
+        ? chosen
+        : (rootNode && isObjectArray(tree, rootNode) ? rootNode : null);
+      const tableNode = tableOpen && tree && tableId >= 0 && tree.nodes[tableId]
+        && isObjectArray(tree, tree.nodes[tableId]) ? tree.nodes[tableId] : null;
+      const toggleTable = useCallback(() => {
+        if (tableOpen) {
+          setTableOpen(false);
+          return;
+        }
+        if (!tableCandidate) return;
+        setTableId(tableCandidate.id);
+        setTableOpen(true);
+        if (tableCandidate.id !== selected) setSelected(tableCandidate.id);
+      }, [tableOpen, tableCandidate, selected]);
+      useEffect(() => {
+        if (tableOpen && !tableNode) setTableOpen(false);
+      }, [tableOpen, tableNode]);
 
       const chain = useMemo(() => {
         if (!tree || !chosen) return [];
@@ -1421,7 +1969,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         try { props.onLocateSource(at.line, at.column); } catch (error) { /* ignore */ }
       }, [tree, chosen, chosenPath, text, props.onLocateSource]);
 
-      const crumbs = h('div', { className: C + '-crumbs' },
+      const crumbs = tableNode ? null : h('div', { className: C + '-crumbs' },
         h('div', { className: C + '-path', title: chosenPath },
           chain.length === 0
             ? h('span', null, t('pick'))
@@ -1455,7 +2003,17 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
           : null,
         h('span', { className: C + '-version', title: 'dsh-json-tree-preview' }, 'v' + VERSION));
 
-      const toolbar = h('div', { className: C + '-toolbar' },
+      const tableToggle = tableCandidate
+        ? h('button', {
+          type: 'button',
+          className: C + '-btn',
+          title: t('viewTable'),
+          'aria-label': t('viewTable'),
+          'data-active': tableOpen ? 'true' : 'false',
+          onClick: toggleTable,
+        }, tableGlyph(), h('span', { className: C + '-btn-label' }, t('viewTable')))
+        : null;
+      const toolbar = tableNode ? null : h('div', { className: C + '-toolbar' },
         h('button', {
           type: 'button', className: C + '-btn', onClick: expandAll, title: t('expandAll'), 'aria-label': t('expandAll'),
         }, expandGlyph(), h('span', { className: C + '-btn-label' }, t('expandAll'))),
@@ -1476,6 +2034,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
           h('option', { value: 'all' }, t('expandAll')),
           [1, 2, 3, 4].map((level) => h('option', { key: level, value: String(level) }, level + ' ' + t('levelUnit'))),
         ),
+        tableToggle,
         h('div', { className: C + '-search' },
           h('input', {
             ref: searchRef,
@@ -1556,7 +2115,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
         return list;
       }, [tree, matches]);
       const currentMatchId = matchIds.length > 0 ? matchIds[Math.min(activeMatch, matchIds.length - 1)] : -1;
-      const results = needle && (searchError || resultRows.length > 0)
+      const results = !tableNode && needle && (searchError || resultRows.length > 0)
         ? h('div', { className: C + '-results' },
           searchError
             ? h('div', { className: C + '-empty' }, t('regexInvalid'))
@@ -1598,6 +2157,17 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
           h('div', { className: C + '-state-hint' }, t('hint')));
       } else if (!tree) {
         panel = h('div', { className: C + '-empty' }, t('empty'));
+      } else if (tableNode) {
+        panel = h(TableView, {
+          tree,
+          node: tableNode,
+          t,
+          onBack: () => setTableOpen(false),
+          onReveal: (id) => {
+            setTableOpen(false);
+            revealNode(id, true, true);
+          },
+        });
       } else {
         const total = rows.length;
         const start = Math.max(0, Math.min(range.start, Math.max(0, total - 1)));
@@ -1608,7 +2178,7 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
           : h(Row, {
             key: node.id,
             node,
-            open: filterOpen ? filterOpen.has(node.id) : expanded.has(node.id),
+            open: effectiveOpen ? effectiveOpen.has(node.id) : expanded.has(node.id),
             matched: matches ? matches.has(node.id) : false,
             activeMatch: matchIds.length > 0 && node.id === matchIds[Math.min(activeMatch, matchIds.length - 1)],
             selected: node.id === selected,
