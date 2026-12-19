@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "JSON tree preview",
-    "description": "Opens .json files in the right Sidebar as a collapsible, colour-coded tree with level expand, advanced search, source editor, jump-to-source and parse-error card."
+    "description": "Opens .json, .jsonc and .json5 files in the right Sidebar as a collapsible, colour-coded tree with expand controls, sort keys, search and filtering, array table view (also reachable from a table icon on object-array nodes) with nested subtables and pinned/reordered columns, copy path/value, locate in source, optional source editor, keyboard navigation and a plugin panel for toggling built-in features and adding local plugin scripts. Parse errors show the line, column and offending line with a caret."
   }
 }

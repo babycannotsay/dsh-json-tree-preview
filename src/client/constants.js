@@ -1,0 +1,9 @@
+export const DEF_ID = 'dsh-json-tree-preview/json';
+export const NS = 'jsonTreePreview';
+export const C = 'dsh-json-tree';
+export const ROW_H = 20;
+export const OVERSCAN = 30;
+export const FALLBACK_ROWS = 60;
+export const EXTENSIONS = ['json', 'jsonc', 'json5'];
+export const VERSION = __DSH_JSON_TREE_VERSION__;
+export const API_VERSION = 3;

@@ -1,0 +1,15 @@
+/* Bundled feature plugins are real ES modules compiled into the client bundle. */
+import tableView from '../../plugins/table-view.js';
+import search from '../../plugins/search.js';
+import copyValue from '../../plugins/copy-value.js';
+import copyPath from '../../plugins/copy-path.js';
+import locateSource from '../../plugins/locate-source.js';
+import sourceEditor from '../../plugins/source-editor.js';
+import shortcuts from '../../plugins/shortcuts.js';
+import expandControls from '../../plugins/expand-controls.js';
+import sortKeys from '../../plugins/sort-keys.js';
+
+export const BUNDLED_PLUGINS = Object.freeze([
+  tableView, search, copyValue, copyPath, locateSource, sourceEditor,
+  shortcuts, expandControls, sortKeys,
+]);

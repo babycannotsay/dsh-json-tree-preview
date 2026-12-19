@@ -2,24 +2,39 @@
 
 [中文说明](README.zh-CN.md)
 
-Open a `.json` file in the DeepSeek Harness right sidebar and read it as a **collapsible tree** instead of a wall of text.
+Open a `.json`, `.jsonc` or `.json5` file in the DeepSeek Harness right sidebar and read it as a **collapsible tree** instead of a wall of text. Files that cannot be parsed show a parse-error card with the parser message, line/column and the offending line with a caret.
+
+## Screenshots
+
+| Tree view | Search and match highlighting |
+| --- | --- |
+| ![Tree view](assets/screenshot-1.png) | ![Search and match highlighting](assets/screenshot-search.png) |
+
+| Expand controls and key sorting | Table view |
+| --- | --- |
+| ![Expand controls and key sorting](assets/screenshot-expand.png) | ![Table view](assets/screenshot-table.png) |
+
+| Source editor | Plugins panel |
+| --- | --- |
+| ![Source editor](assets/screenshot-source.png) | ![Plugins panel](assets/screenshot-plugins.png) |
 
 ## Features
 
 - Tree view with per-node expand / collapse, indentation guides and colour-coded values (string / number / boolean / null).
-- Toolbar: **Expand all**, **Collapse all**, **Expand to level** (1–4) and a node count / file size indicator.
-- Search supports scope (All / Keys / Values / Paths), case sensitivity and regular expressions, with a result list (up to 200 matches) and match counter (`3/12`). Matches are walked with `Enter` / `Shift+Enter`; `Ctrl`/`Cmd`+`F` focuses the search box, `Esc` clears it.
+- Toolbar: an **Expand controls** menu with **Expand all**, **Collapse all** and **Expand to level** (1–4), a **Sort keys** toggle (original order / ascending / descending; display only, driven by a tree transform), plus a node count / file size indicator.
+- Search supports scope (All / Keys / Values / Paths), case sensitivity and regular expressions, with a result list (up to 200 matches) and match counter (`3/12`). While a query is active the tree is filtered to matching nodes (ancestors stay visible for context), and matches are walked with `Enter` / `Shift+Enter`; `Ctrl`/`Cmd`+`F` focuses the search box, `Esc` clears it. The query, scope and search options are remembered per file.
 - Click a key or a value to select the node. A bottom bar shows a clickable breadcrumb path (`$ › nested › deep › items › [2]`) and a **Copy path** button.
 - Keyboard navigation in the tree: `↑`/`↓` move selection, `Home`/`End` jump to ends, `→` expands or enters the first child, `←` collapses or jumps to the parent, `Enter`/`Space` toggle.
 - **Locate in source**: the bottom bar has a button that switches to Source mode and scrolls the editor to the selected node's line.
-- Selection, expansion state and scroll position are remembered per file; the Tree / Source mode choice is remembered too.
+- Selection, expansion state, scroll position and search state are remembered per file while the page is open; the Tree / Source mode choice is remembered too. Expansion state additionally survives reloads in `localStorage` (schema `version: 2`, up to 5000 container ids; a `truncated` flag records when a very large view had to be capped). Legacy array values written by older versions are still readable.
 - Hover any row to reveal a copy button on the right: copies the primitive without quotes, or the whole subtree as pretty-printed JSON for objects and arrays.
-- Expansion state is remembered per file in `localStorage`.
 - Virtual scrolling: only the visible window of rows is rendered, so a 10 MB / 100k-node file scrolls smoothly.
 - Long string values wrap onto multiple lines instead of being truncated with an ellipsis; row heights are measured so virtual scrolling stays accurate.
-- **Source editor mode**: switch the header between **Tree** and **Source** to open the JSON in the sidebar's full code editor (CodeMirror: syntax highlighting, line numbers, find, undo, `Ctrl`/`Cmd`+`S`, conflict detection).
-- **Read-only tree**: the tree view is for inspection only; all edits go through **Source editor mode**, where the sidebar's code editor handles saving and mtime conflict detection.
-- **Table view for arrays of objects**: when the selected node (or root) is a non-empty array whose elements are all objects, the toolbar shows a **Table** button. Columns are the union of object keys in first-seen order, missing cells show `—`, and the table includes sticky headers, click-to-sort columns (ascending / descending / off), a row limit that can be expanded, and one-click copy of each row as pretty JSON. Nested objects and arrays are shown as compact summaries (`{…} N fields` / `[…] N items`) with a short preview; click one to open a detail panel with syntax-highlighted pretty JSON, copy JSON, locate the node in the tree, and close with `Esc` or the backdrop.
+- **Source editor mode (optional)**: when the running host exposes its editor chunk/module loader, switch the header between **Tree** and **Source** to open the JSON in the sidebar's code editor (syntax highlighting, line numbers, find, undo, `Ctrl`/`Cmd`+`S`, conflict detection). If the host does not expose that loader, the Source mode is hidden and opening it shows a localized explanation instead of breaking the viewer; tree, search, table, copy and locate features keep working. The source editor forwards the host toolbar state unchanged (it no longer rewrites the mode to `edit`) and still depends on the host's legacy editor chunk contract until a public host editor API exists.
+- **Read-only tree**: the tree view is for inspection only; edits go through the host/source editor.
+- **Table view for arrays of objects**: when the selected node (or root) is a non-empty array whose elements are all objects, the toolbar shows a **Table** button; the same array-of-object nodes also show a small table icon beside the node value, and clicking it selects that node and enters table view directly with the same effect as the toolbar button. Columns are the union of object keys in first-seen order, missing cells show `—`, and the table includes sticky headers, click-to-sort columns (ascending / descending / off), a row limit that can be expanded, and one-click copy of each row as pretty JSON. Object-valued columns expand recursively into dotted path columns (up to 4 levels and 100 columns; mixed object/primitive columns keep the parent value and append child columns). An object-array cell shows a small table glyph and opens a nested subtable with a back-to-parent breadcrumb while preserving the parent table state. Columns can be pinned to the left (with measured sticky offsets) and reordered by dragging the header grip, or with `Alt+←/→` on the grip; order and pinning reset when the table closes. Other nested objects and arrays are shown as compact summaries (`{…} N fields` / `[…] N items`) with a short preview; click one to open a detail panel with syntax-highlighted pretty JSON, copy JSON, locate the node in the tree, and close with `Esc` or the backdrop.
+- **Bundled feature plugins**: the table view for arrays of objects, search, copy path / value, locate in source, the source editor, tree keyboard shortcuts, the toolbar's **Expand controls** menu and **Sort keys** are all separate ES-module plugins in `plugins/*.js`, bundled into the distributed client at build time and activated through the same plugin kernel and `core` API that local scripts use. Built-in plugins can be toggled from the **Plugins** panel, which shows each plugin's localized name and description and persists only the on/off state.
+- **Local plugin scripts**: the top bar has a **Plugins** entry for adding local `.js` files. Adding asks for confirmation because local scripts run with full page privileges (they can read `localStorage` and change the page), are saved in `localStorage` and run again whenever a JSON viewer opens; toggle them on or off, remove them, and see load/runtime errors in the panel. See [Local plugin scripts](#local-plugin-scripts).
 
 ## Install
 
@@ -36,21 +51,96 @@ The client module registers itself with whichever preview extension points exist
 - `dsh-better-sidebar` — `ctx.betterSidebar.registerFileViewer({ exts: ['json','jsonc','json5'], priority: 50, fetchStrategy: 'fsRead' })`. This is what renders the tree in the right sidebar file preview.
 - `@deepseek-ai/dsh-client-ui-sidebar-documentpreview` — `ctx.documentPreviews.register(...)` plus a `sidebar.right.tab.document` slot body, so the tree also works in hosts that use the built-in document preview.
 
-Both are looked up at runtime through `ctx.get(...)`, so the plugin activates even when only one of them is present.
+Each integration is declared with Cordis optional dependency injection (`ctx.inject(['documentPreviews'], ...)` and `ctx.inject(['betterSidebar'], ...)`). Its callback runs only while that service is available, registers the viewer idempotently, and releases every registration through `scope.effect(...)` when the service or plugin unloads; there is no polling timer, so the plugin also activates when only one of them is present.
+
+## Local plugin scripts
+
+Open any JSON file in the viewer and click **Plugins** at the right side of the top bar (the tree toolbar and table view offer the same entry in hosts without the sidebar wrapper). Click **Add plugin script…**, confirm the trust prompt, and choose a local `.js` file. The file text is stored in `localStorage` under `dsh-json-tree:plugins:v1`; enabled scripts are injected once per page when the first JSON viewer mounts, and every JSON view activates their features with a fresh `core` when it opens. Pick a file with the same name again to replace its saved text (its enabled/disabled state is kept); toggle it with the checkbox or remove it with `×`. Load, runtime and activation errors are shown next to the script name, and a browser-storage write failure is reported in the panel so you know the plugin will not survive a refresh.
+
+The table view, search, copy actions, locate-in-source, source editor, tree navigation shortcuts, expand controls and key sorting are themselves plugin features: the table registers a `viewModes` entry (`table`) and a `rowActions` entry (`table-view-row`) that calls `core.enterView('table', node.id)`; search registers `toolbar` + `panels` entries (`search`), drives filtering through `core.filters.add`, and registers the `search-focus` keybinding (`Ctrl`/`Cmd`+`F`); copy path / value register `footer` / `rowActions` entries (`copy-path` / `copy-value`); locate-in-source registers a `footer` entry (`locate-source`); the source editor registers a `modes` entry (`source`, with `available` capability detection); shortcuts register `keybindings` entries for tree navigation (`ArrowUp`/`ArrowDown`/`ArrowLeft`/`ArrowRight`/`Home`/`End`/`Enter`/`Space`); expand controls register one `toolbar` entry (`expand-controls`) with a compact menu for expand all, collapse all and expand to level; and key sorting registers a `toolbar` entry plus a `core.treeTransforms` transform (`sort-keys`). Local scripts register their own features through the same `window.DshJsonTree.register(...)` interface.
+
+### Bundled feature plugins
+
+Each built-in feature lives in its own ES module under `plugins/*.js`, imported by `src/client/bundled-plugins.js` (for example `plugins/table-view.js` and `plugins/search.js`). No built-in feature injects a `<script>` tag or polls for the host mount; plugins register their CSS through `core.styles.add(...)`, so the viewer owns the styles in its React tree and removes them when the plugin is disabled. The client itself is split into ES modules under `src/client/` (UI in `app.js`, constants, CSS, locale dictionaries, utilities and the plugin import list), with pure tree logic in `src/tree-model.js`, the table column/sort/order model in `src/table-model.js`, and the expansion reducer in `src/expansion-state.js`. `scripts/build-plugins.mjs` bundles `src/client/index.js` with esbuild (React stays external and is required from the host module loader), wraps the result for `__ModuleLoader__`, and writes the single self-contained `lib/client.js`, which is the package's `./client` export. Built-in plugins are listed in the **Plugins** panel with a **Built-in** badge and can be enabled or disabled; each declares localized metadata as objects such as `title: { zh: '搜索', en: 'Search' }` and `description: { zh: '…', en: '…' }`, which the panel registers in the active locale (legacy string `title` / `titleEn` metadata from local scripts is still accepted). Only their on/off state is stored, in `localStorage` under `dsh-json-tree:bundled-plugins:v1`. Local scripts added from the panel are stored separately, with their source code, under `dsh-json-tree:plugins:v1`, and can still be removed. Edit a source or plugin module, then run `npm run build` to regenerate `lib/client.js`; `npm run verify` checks that the bundle is current and runs the tests. Component-level UI tests run in jsdom with React Testing Library (`tests/ui.test.mjs`, bootstrapped by `tests/ui-setup.mjs`) and cover tree expansion/selection, search, table view, the plugin panel and source-mode switching; run just those with `npm run test:ui`.
+
+The script calls `window.DshJsonTree.register(...)` synchronously (at top level, not inside a timer or `activate`). It receives a per-viewer `core` object:
+
+```js
+window.DshJsonTree.register({
+  id: 'my-plugin',
+  title: { zh: '我的插件', en: 'My plugin' },
+  description: { zh: '在工具栏添加复制路径按钮', en: 'Adds a copy-path button to the toolbar' },
+  activate(core) {
+    const offButton = core.toolbar.add({
+      id: 'copy-selected-path',
+      label: 'Copy path',
+      title: 'Copy the selected node path',
+      onClick(core) { core.copy(core.getSelectedPath() || '$'); },
+    });
+    core.rowActions.add({
+      id: 'row-copy-value',
+      label: 'V',
+      title: 'Copy this value',
+      onClick(node, core) { core.copy(node.kind === 'string' ? node.value : JSON.stringify(node.value)); },
+    });
+    const stopSelection = core.onSelection(({ tree, node, path, selected, text }) => {
+      /* react to selection changes */
+    });
+    return () => { offButton(); stopSelection(); };
+  },
+});
+```
+
+`core` exposes:
+
+- Data and metadata: `apiVersion` (currently `3`), `version`, `owner`, `translate(key)`, `getText()`, `getTree()`, `getSelectedNode()`, `getSelectedPath()`, `selectPath(path)` (reveals and selects a path such as `items[0]`; root is `$`, and a leading `$.` is also accepted), `getVisibleNodeIds()` (ids of the rows currently visible in tree order), `isNodeOpen(id)`, `selectNode(id, focus?)` (selects a node and scrolls it into view; pass `focus = false` to avoid focusing it), `toggleNode(id)`, `enterView(viewId, targetNodeId?)` (selects an optional node and switches to the plugin's view mode, for example `core.enterView('table', node.id)`), `expandAll()`, `collapseAll()`, `expandToLevel(level)` (expand to level 1–4), `refreshTree()` (re-applies tree transforms and refreshes the display), `copy(text)`, `scrollToTop()`, `getStorageKey()`, `getSavedState()`, `patchState(patch)` (persists state for the current file, for example the search query), `canLocateSource()`, `locateSource()`, `reportError(error)` (reports an error under the plugin's owner).
+- Events: `onSelection(handler)` calls `handler({ tree, node, path, selected, text })` when selection or the tree changes and returns an unsubscribe function.
+- UI registration: `toolbar`, `rowActions`, `footer`, `panels`, `viewModes`, `modes` and `keybindings` each provide `.add(item)` and return a disposer. `core.styles.add(css)` keeps a component-owned style rule for the current activation. `core.treeTransforms.add(transform)` registers a display transform: `transform(tree)` returns a new tree (for example with sorted `nodes[i].childIds`) and returns a disposer. Return a cleanup function from `activate` (or collect the disposers) to remove what you added when the plugin is disabled or reloaded; registration entries are also disposed automatically on deactivation.
+- Filtering (API v3 stack): `core.filters.add({ matches, activeId?, emptyText?, onReveal? })` adds a filter layer (`matches` is a `Set` of node ids, or an array converted to a `Set`) and returns an idempotent disposer. Multiple plugins compose by set intersection: if no layer remains active the filter clears, otherwise `activeId` and `onReveal` come from the newest layer that supplies them, and `emptyText` is the first non-empty value in layer order. Invalid filters and option conflicts report an error attributed to the owning plugin instead of throwing.
+- Filtering (legacy compatibility): `core.filter.set(filter)` still works for single-layer plugins; pass `null`, call `core.filter.clear()`, or call `core.filter.resetOpen()` to reset manual expand/collapse overrides. A second plugin cannot overwrite a filter slot already owned by another activation; it gets an error attributed to its own owner.
+- Localization and errors: `core.locale.add({ en: {...}, zh: {...} })` registers messages for the current activation and returns a disposer. Plugin errors are isolated per owner; the Plugins panel shows built-in and local-script errors next to the responsible entry, and `window.DshJsonTree.__reportError(owner, error)` reports from injected local scripts.
+
+Extension item shapes:
+
+- Toolbar / footer: `{ id, label, title, icon, onClick, render, when }`. `onClick(core, event)`; `when(core, node?)` decides visibility; `render(context)` returns a custom React node and receives `{ t, tree, text, storageKey, selected, selectedNode, selectedPath, core, item }`. `icon` may be a string, a React node or a function `icon(core)`.
+- Row actions: `{ id, label, title, icon, onClick(node, core, event), render, when }`; `when(core, node)` decides visibility, `render({ node, t, core, item, rowAction: true })` may return a button node directly, and `icon` may be a function `icon(node)`.
+- Panels: `panels.add({ id, render(context), when?(core, node?) })`; `render` receives `{ t, tree, text, storageKey, selected, selectedNode, selectedPath, core }` and the panel is rendered below the toolbar.
+- View modes: `viewModes.add({ id, label, title?, icon?, available?(core), enter?(core), render(context) })`. When available, the toolbar shows a button for it and clicking replaces the whole content area with that view. `context` is `{ t, tree, text, storageKey, selected, selectedNode, selectedPath, core, exit }`; call `context.exit()` to return to the tree view. The button is hidden while `available` returns `false`.
+- Top-level modes: `modes.add({ id, label, title?, icon?, available?(core), onSelect?(context), render(context) })` adds a button to the sidebar mode bar and remembers the choice per file. `context` is `{ t, core, sidebarProps, text, mtimeMs, onSourceSaved, line, onLineConsumed, clearSourceLine, exit }`. A mode button is hidden while `available` returns false; if a stored mode is unavailable the viewer falls back to tree view, and exceptions in `available`/`render` are reported under the plugin owner. See the built-in `source` mode (source editor).
+- Keybindings: `keybindings.add({ id, key, ctrl?, alt?, shift?, handler(core, event) })`; keys are matched only while focus is inside the tree view root and no view mode is active. `Ctrl` and `Cmd` both map to `ctrl`. Returning `false` from the handler leaves the key's default browser action unprevented.
+
+`core.h`, `core.React`, `core.prefix` and `core.classOf(name)` are exposed for custom UI.
+
+Tree nodes follow the viewer's internal model (`id`, `key`, `kind`, `value`, `parentId`, `childIds`, `childCount`, `depth`), and `getTree()` returns `{ nodes, rootId }`. Plugin scripts execute in the page with normal page privileges and may also access the DOM or `window` directly; they are meant for your own local scripts. See [`examples/sample-plugin.js`](examples/sample-plugin.js) for a working example that adds a toolbar button, a per-row copy-path action and a `Ctrl`/`Cmd`+`Shift`+`P` copy-path shortcut.
 
 ## Syntax tolerance
 
-Strict `JSON.parse` first. If that fails and the file is `.jsonc` / `.json5`, comments and trailing commas are stripped and parsing is retried. Files that still fail show the parser message, line/column, and the offending line with a caret.
+Strict `JSON.parse` first. If that fails and the file is `.jsonc` / `.json5`, `jsonc-parser` accepts comments and trailing commas, and `json5` (if the JSONC parse still fails) accepts JSON5 syntax such as unquoted keys, single-quoted strings, hex numbers, and `Infinity` / `NaN`. Files that still fail show the parser message, line/column, and the offending line with a caret.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `client.js` | The whole UI: parser recovery, tree model, virtual scrolling, view component, registrations. |
+| `src/client/app.js` | Core UI: parser recovery, virtual scrolling, Sidebar/plugin panel wrapper, host registrations (delegating to the plugin kernel). |
+| `src/client/plugin-kernel.js` | React-free plugin kernel (API v3): persisted store, local-script injection, feature activation and rollback, filter composition, error channels and view sessions; directly testable in Node. |
+| `src/client/index.js` | ES-module entrypoint exporting `createClient`; the build wrapper registers it with the host module loader. |
+| `src/client/constants.js`, `style.js`, `i18n.js`, `utils.js` | Shared constants, component-owned CSS, EN/ZH message dictionaries and storage/DOM helpers. |
+| `src/client/bundled-plugins.js` | Static ES-module imports of the built-in plugins. |
+| `src/tree-model.js` | Pure tree/parse/storage logic, unit-tested directly by Node. |
+| `src/table-model.js` | Pure table model: flattened object columns, row cells, sorting, pinned-column and column-order state. |
+| `src/expansion-state.js` | Pure expansion reducer (plain and filter modes), unit-tested directly by Node. |
+| `plugins/*.js` | Bundled ES-module feature plugins: `table-view`, `search`, `copy-value`, `copy-path`, `locate-source`, `source-editor`, `shortcuts`, `expand-controls`, `sort-keys`. |
+| `lib/client.js` | Generated esbuild bundle (React external, host module loader wrapper) with the built-in plugins embedded; this is the `./client` export. |
+| `scripts/build-plugins.mjs` | esbuild build script for `lib/client.js`; `--check` compares the generated output without writing. |
+| `types/api.d.ts` | TypeScript declarations for local plugin scripts: the `Window.DshJsonTree` global API, `PluginFeature` and `PluginCore`. Exported through the package `types` field; `engines.dsh` declares the supported DSH range, and no `@types/react` is required. |
+| `tests/*.test.mjs` | Node test-runner tests: tree model, expansion reducers, persistence, plugin-kernel behaviour, plugin invariants, generated-bundle module-loader smoke test, and jsdom + React Testing Library component tests for the tree, search, table view, plugin panel and source mode. |
+| `tests/ui-setup.mjs` | jsdom + React Testing Library bootstrap and mock host registrations used to mount `SidebarJsonViewer` in component-level UI tests. |
 | `index.js` | Host half (no services yet). |
 | `cordis.patch.yml` | Bundle patch that inserts this plugin. |
 | `locale/en.json`, `locale/zh.json` | Plugin catalog title and description. |
 | `icon.svg` | Plugin icon. |
+| `assets/screenshot-*.png`, `screenshots.json` | Feature screenshots and the screenshot gallery manifest. |
+| `examples/sample-plugin.js` | Example local plugin to pick from the Plugins panel (toolbar, row action and keybinding). |
 
 ## Publishing
 

@@ -1,9 +1,13 @@
 {
   "name": "dsh-json-tree-preview",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "type": "module",
-  "description": "Collapsible, colour-coded JSON tree renderer for the DeepSeek Harness right sidebar file preview, with advanced search, source editing, jump-to-source and virtual scrolling.",
+  "description": "Collapsible, colour-coded JSON tree renderer for the DeepSeek Harness right sidebar file preview, with a feature-plugin kernel, virtual scrolling, and bundled feature plugins for table view, search, copy, locate-source, source editing and shortcuts.",
   "license": "MIT",
+  "types": "types/api.d.ts",
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/babycannotsay/dsh-json-tree-preview.git"
@@ -24,27 +28,53 @@
   ],
   "exports": {
     ".": "./index.js",
-    "./client": "./client.js",
+    "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
-    "client.js",
+    "lib/client.js",
+    "src/client/*.js",
+    "src/tree-model.js",
+    "src/table-model.js",
+    "src/expansion-state.js",
+    "types/api.d.ts",
+    "plugins/*.js",
+    "scripts/build-plugins.mjs",
     "cordis.patch.yml",
     "README.md",
     "LICENSE",
     "locale/*.json",
-    "icon.svg"
+    "icon.svg",
+    "examples/sample-plugin.js"
   ],
+  "scripts": {
+    "build": "node scripts/build-plugins.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:ui": "node --test tests/ui.test.mjs",
+    "verify": "node scripts/build-plugins.mjs --check && node --test \"tests/*.test.mjs\""
+  },
   "publishConfig": {
     "access": "public"
   },
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "immediately": true
     }
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "esbuild": "0.28.2",
+    "jsdom": "^27.4.0",
+    "json5": "^2.2.3",
+    "jsonc-parser": "^3.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
