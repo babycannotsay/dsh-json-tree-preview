@@ -252,8 +252,8 @@ export default {
       function featureCss(prefix) {
         return `
 .${C}-source{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
-.${C}-editor-state{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;color:var(--dsw-alias-label-tertiary);font-size:12px;text-align:center}
-.${C}-editor-state-title{color:var(--dsw-alias-state-error-primary)}
+.${C}-editor-state{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;color:var(--jt-label-tertiary);font-size:12px;text-align:center}
+.${C}-editor-state-title{color:var(--jt-state-error-primary)}
 `;
       }
 

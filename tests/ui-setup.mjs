@@ -46,11 +46,11 @@ export async function setupUi() {
 
   const React = await import('react');
   const rtl = await import('@testing-library/react');
-  const { createApp } = await import('../src/client/app.js');
-  return { dom, React, rtl, createApp };
+  const { createDshPlugin } = await import('../src/client/dsh-plugin.js');
+  return { dom, React, rtl, createDshPlugin };
 }
 
-export function createViewer(createApp) {
+export function createViewer(createDshPlugin) {
   let SidebarJsonViewer = null;
   let PasteTab = null;
   const registeredTabs = [];
@@ -103,7 +103,7 @@ export function createViewer(createApp) {
       callback(scope);
     },
   };
-  createApp().apply(ctx);
+  createDshPlugin().apply(ctx);
   if (typeof SidebarJsonViewer !== 'function') throw new Error('sidebar viewer was not registered');
   return {
     SidebarJsonViewer,

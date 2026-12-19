@@ -2,7 +2,7 @@ import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, createViewer } from './ui-setup.mjs';
 
-const { React, rtl, createApp } = await setupUi();
+const { React, rtl, createDshPlugin } = await setupUi();
 const { render, screen, fireEvent, cleanup, within, waitFor } = rtl;
 
 let disposeViewer = null;
@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 function mount(content, props = {}) {
-  const viewer = createViewer(createApp);
+  const viewer = createViewer(createDshPlugin);
   disposeViewer = viewer.dispose;
   const View = viewer.SidebarJsonViewer;
   return render(React.createElement(View, {
@@ -54,7 +54,7 @@ test('renders the tree, expands a branch and selects a scalar', async () => {
   fireEvent.click(nestedRow);
   const betaLabel = await waitFor(() => within(screen.getByRole('tree')).getByText('"beta"'));
   fireEvent.click(betaLabel);
-  const crumbs = Array.from(document.querySelectorAll('.dsh-json-tree-crumb')).map((el) => el.textContent);
+  const crumbs = Array.from(document.querySelectorAll('.json-tree-kit-crumb')).map((el) => el.textContent);
   assert.deepEqual(crumbs, ['$', 'nested', 'beta']);
 });
 
@@ -67,8 +67,8 @@ test('filters the tree from the search box and jumps to a result', async () => {
   fireEvent.change(input, { target: { value: 'needle' } });
 
   await waitFor(() => {
-    assert.ok(container.querySelector('.dsh-json-tree-results'));
-    assert.match(container.querySelector('.dsh-json-tree-results-head').textContent, /1 matches/);
+    assert.ok(container.querySelector('.json-tree-kit-results'));
+    assert.match(container.querySelector('.json-tree-kit-results-head').textContent, /1 matches/);
   });
   const keyButton = (key) => within(screen.getByRole('tree')).queryByText('"' + key + '"');
   const rowOf = (key) => keyButton(key).closest('[role="treeitem"]');
@@ -76,13 +76,13 @@ test('filters the tree from the search box and jumps to a result', async () => {
   assert.equal(rowOf('alpha').getAttribute('data-match'), 'false');
   assert.equal(rowOf('gamma').getAttribute('data-match'), 'false');
 
-  const result = container.querySelector('.dsh-json-tree-result');
+  const result = container.querySelector('.json-tree-kit-result');
   assert.ok(result, 'search result item should render');
   assert.match(result.textContent, /beta\.needle/);
   fireEvent.click(result);
 
   await waitFor(() => {
-    const crumbs = Array.from(document.querySelectorAll('.dsh-json-tree-crumb')).map((el) => el.textContent);
+    const crumbs = Array.from(document.querySelectorAll('.json-tree-kit-crumb')).map((el) => el.textContent);
     assert.deepEqual(crumbs, ['$', 'beta', 'needle']);
   });
   const activeMatch = screen.getByRole('tree').querySelector('[data-match="true"][data-active="true"]');
@@ -91,7 +91,7 @@ test('filters the tree from the search box and jumps to a result', async () => {
   fireEvent.keyDown(input, { key: 'Escape', code: 'Escape' });
   await waitFor(() => {
     assert.equal(input.value, '');
-    assert.equal(Boolean(container.querySelector('.dsh-json-tree-results')), false);
+    assert.equal(Boolean(container.querySelector('.json-tree-kit-results')), false);
   });
   assert.equal(Boolean(within(screen.getByRole('tree')).queryByText('"alpha"')), true);
   assert.equal(Boolean(within(screen.getByRole('tree')).queryByText('"gamma"')), true);
@@ -113,14 +113,14 @@ test('opens table view from the array-of-objects row icon and returns to the tre
 
   fireEvent.click(rowIcon);
   await waitFor(() => {
-    assert.equal(Boolean(container.querySelector('.dsh-json-tree-table-panel')), true, 'table panel should open');
+    assert.equal(Boolean(container.querySelector('.json-tree-kit-table-panel')), true, 'table panel should open');
     assert.equal(Boolean(screen.queryByRole('tree')), false, 'tree should be replaced by table view');
   });
 
-  const table = container.querySelector('.dsh-json-tree-table');
+  const table = container.querySelector('.json-tree-kit-table');
   assert.ok(table, 'table element should render');
   const headers = Array.from(table.querySelectorAll('th')).map((th) => {
-    const label = th.querySelector('.dsh-json-tree-th-label');
+    const label = th.querySelector('.json-tree-kit-th-label');
     return label ? label.textContent.trim() : th.textContent.trim();
   });
   assert.deepEqual(headers, ['#', 'name', 'score', 'meta.ok', 'links']);
@@ -129,10 +129,10 @@ test('opens table view from the array-of-objects row icon and returns to the tre
   assert.match(rows[0], /beta/);
   assert.match(rows[0], /2/);
 
-  const back = within(container.querySelector('.dsh-json-tree-table-head')).getByRole('button', { name: /Back to tree/ });
+  const back = within(container.querySelector('.json-tree-kit-table-head')).getByRole('button', { name: /Back to tree/ });
   fireEvent.click(back);
   await waitFor(() => assert.equal(Boolean(screen.queryByRole('tree')), true));
-  assert.equal(Boolean(container.querySelector('.dsh-json-tree-table-panel')), false);
+  assert.equal(Boolean(container.querySelector('.json-tree-kit-table-panel')), false);
 });
 
 test('sorts table rows and opens/closes a nested subtable', async () => {
@@ -144,12 +144,12 @@ test('sorts table rows and opens/closes a nested subtable', async () => {
   });
   const tree = await screen.findByRole('tree');
   fireEvent.click(within(tree).getByRole('button', { name: 'Table' }));
-  await waitFor(() => assert.equal(Boolean(container.querySelector('.dsh-json-tree-table-panel')), true));
+  await waitFor(() => assert.equal(Boolean(container.querySelector('.json-tree-kit-table-panel')), true));
 
-  const table = container.querySelector('.dsh-json-tree-table');
+  const table = container.querySelector('.json-tree-kit-table');
   const nameHeader = Array.from(table.querySelectorAll('th')).find((th) => th.textContent.includes('name'));
   assert.ok(nameHeader, 'name column header should exist');
-  const nameSortButton = nameHeader.querySelector('.dsh-json-tree-th-btn');
+  const nameSortButton = nameHeader.querySelector('.json-tree-kit-th-btn');
   assert.ok(nameSortButton, 'name sort button should exist');
   fireEvent.click(nameSortButton);
   await waitFor(() => assert.equal(nameHeader.getAttribute('aria-sort'), 'ascending'));
@@ -165,17 +165,17 @@ test('sorts table rows and opens/closes a nested subtable', async () => {
   assert.ok(subtableButton, 'object-array cell should expose a subtable button');
   fireEvent.click(subtableButton);
   await waitFor(() => {
-    assert.equal(container.querySelectorAll('.dsh-json-tree-table-pane').length, 2);
-    const activePane = container.querySelector('.dsh-json-tree-table-pane[data-active="true"]');
+    assert.equal(container.querySelectorAll('.json-tree-kit-table-pane').length, 2);
+    const activePane = container.querySelector('.json-tree-kit-table-pane[data-active="true"]');
     assert.ok(activePane, 'nested pane should become active');
     const nestedRows = Array.from(activePane.querySelectorAll('tbody tr')).map((tr) => tr.textContent);
     assert.equal(nestedRows.length, 2);
     assert.ok(nestedRows[0].includes('"x"') || nestedRows[0].includes('x'));
   });
 
-  const activePane = container.querySelector('.dsh-json-tree-table-pane[data-active="true"]');
+  const activePane = container.querySelector('.json-tree-kit-table-pane[data-active="true"]');
   fireEvent.click(within(activePane).getByRole('button', { name: /Back to parent/ }));
-  await waitFor(() => assert.equal(container.querySelectorAll('.dsh-json-tree-table-pane').length, 1));
+  await waitFor(() => assert.equal(container.querySelectorAll('.json-tree-kit-table-pane').length, 1));
 });
 
 test('disables and re-enables the table-view plugin from the plugin panel', async () => {
@@ -232,7 +232,7 @@ test('switches between the tree and the source editor mode', async () => {
       assert.equal(Boolean(screen.queryByRole('tree')), true, 'tree should return');
       assert.equal(Boolean(screen.queryByTestId('mock-editor')), false);
     });
-    assert.equal(Boolean(container.querySelector('.dsh-json-tree-table-panel')), false);
+    assert.equal(Boolean(container.querySelector('.json-tree-kit-table-panel')), false);
   } finally {
     delete globalThis.__dshJsonTreeEditorExports__;
   }
@@ -276,17 +276,17 @@ test('key info panel and rule sections start collapsed, show JSON and reveal a h
   const { container } = mount({ user: { name: 'Ann', id: 7 }, items: [{ price: 10 }, { price: 20 }], secret: 'hidden' });
   await screen.findByRole('tree');
   const card = await waitFor(() => {
-    const element = container.querySelector('.dsh-json-tree-ks');
+    const element = container.querySelector('.json-tree-kit-ks');
     assert.ok(element, 'key info panel should render');
     return element;
   });
-  const title = card.querySelector('.dsh-json-tree-ks-title');
+  const title = card.querySelector('.json-tree-kit-ks-title');
   assert.equal(title.getAttribute('aria-expanded'), 'false', 'the panel should start collapsed');
   assert.equal(Boolean(within(card).queryByText('$.user.name')), false);
   assert.match(title.textContent, /4 matches/);
 
   fireEvent.click(title);
-  const headers = () => Array.from(card.querySelectorAll('.dsh-json-tree-ks-rulehead'));
+  const headers = () => Array.from(card.querySelectorAll('.json-tree-kit-ks-rulehead'));
   await waitFor(() => assert.ok(headers().length >= 3));
   assert.ok(headers().every((head) => head.getAttribute('aria-expanded') === 'false'));
   assert.equal(Boolean(within(card).queryByText('$.user.name')), false, 'rule summaries should start collapsed');
@@ -300,24 +300,24 @@ test('key info panel and rule sections start collapsed, show JSON and reveal a h
     assert.ok(within(card).getByText('$.items'));
   });
   assert.equal(Boolean(within(card).queryByText('$.secret')), false, 'unmatched paths should stay out of the summary');
-  const jsonBlocks = Array.from(card.querySelectorAll('.dsh-json-tree-ks-hitjson'))
+  const jsonBlocks = Array.from(card.querySelectorAll('.json-tree-kit-ks-hitjson'))
     .map((el) => JSON.parse(el.getAttribute('data-json')));
   assert.ok(jsonBlocks.includes('Ann'));
   assert.ok(jsonBlocks.includes(7));
   const itemsJson = jsonBlocks.find((value) => Array.isArray(value));
   assert.ok(itemsJson);
   assert.deepEqual(itemsJson, [{ price: 10 }, { price: 20 }]);
-  const itemsTree = Array.from(card.querySelectorAll('.dsh-json-tree-ks-summarytree'))
+  const itemsTree = Array.from(card.querySelectorAll('.json-tree-kit-ks-summarytree'))
     .find((el) => Array.isArray(JSON.parse(el.getAttribute('data-json'))));
   assert.ok(itemsTree, 'summary JSON should render as an interactive tree');
   assert.deepEqual(
-    Array.from(itemsTree.querySelectorAll('.dsh-json-tree-key')).map((el) => el.textContent),
+    Array.from(itemsTree.querySelectorAll('.json-tree-kit-key')).map((el) => el.textContent),
     ['"price"', '"price"']
   );
 
   fireEvent.click(within(card).getByText('$.user.name').closest('button'));
   await waitFor(() => {
-    const crumbs = Array.from(document.querySelectorAll('.dsh-json-tree-crumb')).map((el) => el.textContent);
+    const crumbs = Array.from(document.querySelectorAll('.json-tree-kit-crumb')).map((el) => el.textContent);
     assert.deepEqual(crumbs, ['$', 'user', 'name']);
   });
 
@@ -329,24 +329,24 @@ test('key info rule summaries render structured JSON for matched containers', as
   const { container } = mount({ user: { name: 'Ann', id: 7 }, other: true });
   await screen.findByRole('tree');
   const card = await waitFor(() => {
-    const element = container.querySelector('.dsh-json-tree-ks');
+    const element = container.querySelector('.json-tree-kit-ks');
     assert.ok(element);
     return element;
   });
-  fireEvent.click(card.querySelector('.dsh-json-tree-ks-title'));
+  fireEvent.click(card.querySelector('.json-tree-kit-ks-title'));
   fireEvent.click(within(card).getByRole('button', { name: 'Configure' }));
-  const rows = () => Array.from(container.querySelectorAll('.dsh-json-tree-ks-rule'));
+  const rows = () => Array.from(container.querySelectorAll('.json-tree-kit-ks-rule'));
   await waitFor(() => assert.ok(rows().length > 0));
   const row = rows()[0];
   fireEvent.change(within(row).getByLabelText('Regular expression'), { target: { value: '\\$\\.user' } });
   fireEvent.change(within(row).getByLabelText('Match against'), { target: { value: 'path' } });
   fireEvent.click(within(row).getByRole('button', { name: 'Toggle summary' }));
   await waitFor(() => {
-    const summary = card.querySelector('.dsh-json-tree-ks-hitjson');
+    const summary = card.querySelector('.json-tree-kit-ks-hitjson');
     assert.ok(summary);
     assert.deepEqual(JSON.parse(summary.getAttribute('data-json')), { name: 'Ann', id: 7 });
     assert.deepEqual(
-      Array.from(summary.querySelectorAll('.dsh-json-tree-key')).map((el) => el.textContent),
+      Array.from(summary.querySelectorAll('.json-tree-kit-key')).map((el) => el.textContent),
       ['"name"', '"id"']
     );
   });
@@ -356,15 +356,15 @@ test('editing key info rules updates the summary, flags invalid regex and persis
   const content = { user: { name: 'Ann' }, secret: 'hidden' };
   const { container } = mount(content);
   await screen.findByRole('tree');
-  fireEvent.click(within(container.querySelector('.dsh-json-tree-ks')).getByRole('button', { name: 'Configure' }));
-  const rows = () => Array.from(container.querySelectorAll('.dsh-json-tree-ks-rule'));
+  fireEvent.click(within(container.querySelector('.json-tree-kit-ks')).getByRole('button', { name: 'Configure' }));
+  const rows = () => Array.from(container.querySelectorAll('.json-tree-kit-ks-rule'));
   await waitFor(() => assert.ok(rows().length > 0));
 
   const pattern = () => within(rows()[0]).getByLabelText('Regular expression');
   fireEvent.change(pattern(), { target: { value: 'secret' } });
   fireEvent.click(within(rows()[0]).getByRole('button', { name: 'Toggle summary' }));
   await waitFor(() => {
-    assert.ok(within(container.querySelector('.dsh-json-tree-ks')).getByText('$.secret'));
+    assert.ok(within(container.querySelector('.json-tree-kit-ks')).getByText('$.secret'));
   });
   const stored = JSON.parse(window.localStorage.getItem('dsh-json-tree:key-summary:v1'));
   const entry = stored.files['D:/tmp/sample.json'];
@@ -375,11 +375,11 @@ test('editing key info rules updates the summary, flags invalid regex and persis
   fireEvent.change(pattern(), { target: { value: '[' } });
   await waitFor(() => {
     assert.equal(rows()[0].getAttribute('data-invalid'), 'true');
-    assert.match(container.querySelector('.dsh-json-tree-ks').textContent, /Invalid regular expression/);
+    assert.match(container.querySelector('.json-tree-kit-ks').textContent, /Invalid regular expression/);
   });
   fireEvent.click(within(rows()[1]).getByRole('button', { name: 'Toggle summary' }));
   await waitFor(() => {
-    const cardAfterInvalid = container.querySelector('.dsh-json-tree-ks');
+    const cardAfterInvalid = container.querySelector('.json-tree-kit-ks');
     assert.ok(within(cardAfterInvalid).getByText('$.user.name'), 'other rules should keep matching');
   });
 
@@ -387,12 +387,12 @@ test('editing key info rules updates the summary, flags invalid regex and persis
   const second = remount(content);
   await screen.findByRole('tree');
   const reloaded = await waitFor(() => {
-    const element = second.container.querySelector('.dsh-json-tree-ks');
+    const element = second.container.querySelector('.json-tree-kit-ks');
     assert.ok(element);
     return element;
   });
-  assert.equal(reloaded.querySelector('.dsh-json-tree-ks-title').getAttribute('aria-expanded'), 'false');
-  fireEvent.click(reloaded.querySelector('.dsh-json-tree-ks-title'));
+  assert.equal(reloaded.querySelector('.json-tree-kit-ks-title').getAttribute('aria-expanded'), 'false');
+  fireEvent.click(reloaded.querySelector('.json-tree-kit-ks-title'));
   fireEvent.click(within(reloaded).getByRole('button', { name: /标识/ }));
   await waitFor(() => {
     assert.ok(within(reloaded).getByText('$.secret'), 'custom rules should survive a remount');
@@ -404,47 +404,47 @@ test('key info panel auto-applies structure templates and allows template switch
   const { container } = mount([{ name: 'a', price: 1 }, { name: 'b', price: 2 }], { path: 'D:/tmp/list.json' });
   await screen.findByRole('tree');
   const card = await waitFor(() => {
-    const element = container.querySelector('.dsh-json-tree-ks');
+    const element = container.querySelector('.json-tree-kit-ks');
     assert.ok(element);
     return element;
   });
-  fireEvent.click(card.querySelector('.dsh-json-tree-ks-title'));
+  fireEvent.click(card.querySelector('.json-tree-kit-ks-title'));
   fireEvent.click(within(card).getByRole('button', { name: /标识\/名称/ }));
   fireEvent.click(within(card).getByRole('button', { name: /数值/ }));
   await waitFor(() => {
-    const blocks = Array.from(card.querySelectorAll('.dsh-json-tree-ks-hitjson')).map((el) => el.getAttribute('data-json') || '');
+    const blocks = Array.from(card.querySelectorAll('.json-tree-kit-ks-hitjson')).map((el) => el.getAttribute('data-json') || '');
     assert.ok(blocks.some((text) => text.includes('"name":"a"') && text.includes('"name":"b"')));
     assert.ok(blocks.some((text) => text.includes('"price":1') && text.includes('"price":2')));
   });
   fireEvent.click(within(card).getByRole('button', { name: 'Configure' }));
   await waitFor(() => {
-    const select = within(container.querySelector('.dsh-json-tree-ks')).getByLabelText('Template');
+    const select = within(container.querySelector('.json-tree-kit-ks')).getByLabelText('Template');
     assert.equal(select.value, '');
     assert.match(select.options[select.selectedIndex].textContent, /Auto-match \(列表字段\)/);
   });
-  const matchValue = (field) => container.querySelector('.dsh-json-tree-ks [data-match-field="' + field + '"]');
+  const matchValue = (field) => container.querySelector('.json-tree-kit-ks [data-match-field="' + field + '"]');
   await waitFor(() => assert.equal(matchValue('rootType').textContent, 'Array root'));
 
-  fireEvent.change(within(container.querySelector('.dsh-json-tree-ks')).getByLabelText('Template'), {
+  fireEvent.change(within(container.querySelector('.json-tree-kit-ks')).getByLabelText('Template'), {
     target: { value: 'builtin-config' },
   });
   await waitFor(() => {
-    const current = container.querySelector('.dsh-json-tree-ks');
+    const current = container.querySelector('.json-tree-kit-ks');
     assert.equal(matchValue('fileName').textContent, 'package.json, *config*.json, *.config.*, tsconfig*.json');
     assert.equal(matchValue('rootKeys').textContent, 'Any');
     assert.equal(matchValue('rootType').textContent, 'Any root type');
     assert.ok(within(current).getByText('Built-in match conditions (read-only)'));
   });
-  const rows = () => Array.from(container.querySelectorAll('.dsh-json-tree-ks-rule'));
+  const rows = () => Array.from(container.querySelectorAll('.json-tree-kit-ks-rule'));
   await waitFor(() => assert.ok(rows().length > 0));
   fireEvent.click(within(rows()[0]).getByRole('button', { name: 'Toggle summary' }));
   await waitFor(() => {
-    const current = container.querySelector('.dsh-json-tree-ks');
-    const blocks = Array.from(current.querySelectorAll('.dsh-json-tree-ks-hitjson')).map((el) => el.getAttribute('data-json') || '');
+    const current = container.querySelector('.json-tree-kit-ks');
+    const blocks = Array.from(current.querySelectorAll('.json-tree-kit-ks-hitjson')).map((el) => el.getAttribute('data-json') || '');
     assert.ok(blocks.some((text) => text.includes('"name":"a"') && text.includes('"name":"b"')));
     assert.equal(blocks.some((text) => text.includes('"price"')), false);
   });
-  fireEvent.change(within(container.querySelector('.dsh-json-tree-ks')).getByLabelText('Template'), {
+  fireEvent.change(within(container.querySelector('.json-tree-kit-ks')).getByLabelText('Template'), {
     target: { value: 'builtin-api' },
   });
   await waitFor(() => {
@@ -458,10 +458,10 @@ test('key info supports path expressions and aggregated JSON', async () => {
     items: [{ price: 10, size: 'S' }, { price: 20, size: 'M' }],
   });
   await screen.findByRole('tree');
-  const card = () => container.querySelector('.dsh-json-tree-ks');
-  fireEvent.click(card().querySelector('.dsh-json-tree-ks-title'));
+  const card = () => container.querySelector('.json-tree-kit-ks');
+  fireEvent.click(card().querySelector('.json-tree-kit-ks-title'));
   fireEvent.click(within(card()).getByRole('button', { name: 'Configure' }));
-  const rows = () => Array.from(container.querySelectorAll('.dsh-json-tree-ks-rule'));
+  const rows = () => Array.from(container.querySelectorAll('.json-tree-kit-ks-rule'));
   await waitFor(() => assert.ok(rows().length >= 6));
 
   const row0 = rows()[0];
@@ -481,15 +481,15 @@ test('key info supports path expressions and aggregated JSON', async () => {
   });
 
   fireEvent.click(within(card()).getByRole('button', { name: 'Configure' }));
-  const section = (index) => container.querySelector('.dsh-json-tree-ks-rulesection[data-rule-index="' + index + '"]');
+  const section = (index) => container.querySelector('.json-tree-kit-ks-rulesection[data-rule-index="' + index + '"]');
   await waitFor(() => assert.ok(section(0) && section(6)));
-  fireEvent.click(section(0).querySelector('.dsh-json-tree-ks-rulehead'));
-  fireEvent.click(section(6).querySelector('.dsh-json-tree-ks-rulehead'));
+  fireEvent.click(section(0).querySelector('.json-tree-kit-ks-rulehead'));
+  fireEvent.click(section(6).querySelector('.json-tree-kit-ks-rulehead'));
   await waitFor(() => {
     assert.ok(within(section(0)).getByText('$.analysis'));
     assert.ok(within(section(6)).getByText('$.items'));
   });
-  const analysisJson = JSON.parse(section(0).querySelector('.dsh-json-tree-ks-hitjson').getAttribute('data-json'));
+  const analysisJson = JSON.parse(section(0).querySelector('.json-tree-kit-ks-hitjson').getAttribute('data-json'));
   assert.deepEqual(analysisJson, {
     all_context_contracts_passed: true,
     exact_five_arms_present: true,
@@ -498,7 +498,7 @@ test('key info supports path expressions and aggregated JSON', async () => {
     'all_context_contracts_passed',
     'exact_five_arms_present',
   ]);
-  const itemsSummary = section(6).querySelector('.dsh-json-tree-ks-hitjson');
+  const itemsSummary = section(6).querySelector('.json-tree-kit-ks-hitjson');
   const itemsJson = JSON.parse(itemsSummary.getAttribute('data-json'));
   assert.deepEqual(itemsJson, [
     { price: 10, size: 'S' },
@@ -506,22 +506,22 @@ test('key info supports path expressions and aggregated JSON', async () => {
   ]);
   assert.deepEqual(Object.keys(itemsJson[0]), ['price', 'size']);
 
-  const itemsTree = section(6).querySelector('.dsh-json-tree-ks-summarytree');
+  const itemsTree = section(6).querySelector('.json-tree-kit-ks-summarytree');
   assert.ok(itemsTree, 'path summary should use the interactive JSON tree');
   assert.deepEqual(
-    Array.from(itemsTree.querySelectorAll('.dsh-json-tree-key')).map((el) => el.textContent),
+    Array.from(itemsTree.querySelectorAll('.json-tree-kit-key')).map((el) => el.textContent),
     ['"price"', '"size"', '"price"', '"size"']
   );
-  const rootRow = itemsTree.querySelector('.dsh-json-tree-row[data-branch="true"]');
+  const rootRow = itemsTree.querySelector('.json-tree-kit-row[data-branch="true"]');
   assert.ok(rootRow);
   assert.equal(rootRow.getAttribute('data-open'), 'true');
   fireEvent.click(rootRow);
   await waitFor(() => {
     assert.equal(rootRow.getAttribute('data-open'), 'false');
-    assert.equal(itemsTree.querySelectorAll('.dsh-json-tree-key').length, 0);
+    assert.equal(itemsTree.querySelectorAll('.json-tree-kit-key').length, 0);
   });
   fireEvent.click(rootRow);
-  await waitFor(() => assert.equal(itemsTree.querySelectorAll('.dsh-json-tree-key').length, 4));
+  await waitFor(() => assert.equal(itemsTree.querySelectorAll('.json-tree-kit-key').length, 4));
 });
 
 test('key info templates can be saved, deleted and imported', async () => {
@@ -530,8 +530,8 @@ test('key info templates can be saved, deleted and imported', async () => {
   try {
     const { container } = mount({ user: { name: 'Ann' } });
     await screen.findByRole('tree');
-    fireEvent.click(within(container.querySelector('.dsh-json-tree-ks')).getByRole('button', { name: 'Configure' }));
-    const panel = () => container.querySelector('.dsh-json-tree-ks');
+    fireEvent.click(within(container.querySelector('.json-tree-kit-ks')).getByRole('button', { name: 'Configure' }));
+    const panel = () => container.querySelector('.json-tree-kit-ks');
     const deleteButton = () => within(panel()).getByRole('button', { name: 'Delete template' });
     const resetBuiltinsButton = () => within(panel()).getByRole('button', { name: 'Reset built-in templates' });
     const templateSelect = () => within(panel()).getByLabelText('Template');
@@ -589,18 +589,18 @@ test('key info templates can be saved, deleted and imported', async () => {
       assert.equal(stored.templates.length, 1);
       assert.equal(stored.templates[0].name, '订单模板');
       assert.equal(stored.files['D:/tmp/sample.json'].templateId, stored.templates[0].id);
-      const current = container.querySelector('.dsh-json-tree-ks');
+      const current = container.querySelector('.json-tree-kit-ks');
       assert.ok(current);
     }, { timeout: 3000 });
-    const importedRow = container.querySelector('.dsh-json-tree-ks-rule');
+    const importedRow = container.querySelector('.json-tree-kit-ks-rule');
     fireEvent.click(within(importedRow).getByRole('button', { name: 'Toggle summary' }));
     await waitFor(() => {
-      const current = container.querySelector('.dsh-json-tree-ks');
+      const current = container.querySelector('.json-tree-kit-ks');
       assert.ok(within(current).getByText('$.user.name'));
-      assert.equal(JSON.parse(current.querySelector('.dsh-json-tree-ks-hitjson').getAttribute('data-json')), 'Ann');
+      assert.equal(JSON.parse(current.querySelector('.json-tree-kit-ks-hitjson').getAttribute('data-json')), 'Ann');
     });
 
-    const rootKeysInput = () => within(container.querySelector('.dsh-json-tree-ks'))
+    const rootKeysInput = () => within(container.querySelector('.json-tree-kit-ks'))
       .getByLabelText('Match root keys (comma separated)');
     assert.equal(rootKeysInput().value, 'orders');
     fireEvent.change(rootKeysInput(), { target: { value: 'user, userInfo' } });
@@ -609,7 +609,7 @@ test('key info templates can be saved, deleted and imported', async () => {
       assert.deepEqual(stored.templates[0].match.rootKeys, ['user', 'userInfo']);
       assert.equal(rootKeysInput().value, 'user, userInfo');
     });
-    fireEvent.change(within(container.querySelector('.dsh-json-tree-ks')).getByLabelText('Match root type'), {
+    fireEvent.change(within(container.querySelector('.json-tree-kit-ks')).getByLabelText('Match root type'), {
       target: { value: 'array' },
     });
     await waitFor(() => {
@@ -627,7 +627,7 @@ test('key info supports manually adding a template and editing its match and rul
   try {
     const { container } = mount({ user: { name: 'Ann' } });
     await screen.findByRole('tree');
-    const panel = () => container.querySelector('.dsh-json-tree-ks');
+    const panel = () => container.querySelector('.json-tree-kit-ks');
     fireEvent.click(within(panel()).getByRole('button', { name: 'Configure' }));
     fireEvent.click(within(panel()).getByRole('button', { name: 'New template' }));
     await waitFor(() => {
@@ -640,7 +640,7 @@ test('key info supports manually adding a template and editing its match and rul
 
     fireEvent.change(within(panel()).getByLabelText('Match root keys (comma separated)'), { target: { value: 'user' } });
     fireEvent.click(within(panel()).getByRole('button', { name: 'Add rule' }));
-    const ruleRow = () => panel().querySelector('.dsh-json-tree-ks-rule');
+    const ruleRow = () => panel().querySelector('.json-tree-kit-ks-rule');
     await waitFor(() => assert.ok(ruleRow()));
     fireEvent.change(within(ruleRow()).getByLabelText('Regular expression'), { target: { value: 'name' } });
     fireEvent.change(within(ruleRow()).getByLabelText('Match against'), { target: { value: 'key' } });

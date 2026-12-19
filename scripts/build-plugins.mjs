@@ -19,6 +19,9 @@ const result = await build({
   platform: 'browser',
   target: ['es2020'],
   external: ['react'],
+  alias: {
+    'react-dom/client': join(root, 'src', 'client', 'react-dom-client-stub.js'),
+  },
   charset: 'utf8',
   legalComments: 'none',
   define: {

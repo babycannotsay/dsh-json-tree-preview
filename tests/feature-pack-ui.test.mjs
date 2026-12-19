@@ -2,7 +2,7 @@ import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, createViewer } from './ui-setup.mjs';
 
-const { React, rtl, createApp } = await setupUi();
+const { React, rtl, createDshPlugin } = await setupUi();
 const { render, screen, fireEvent, cleanup, within, waitFor } = rtl;
 
 let disposeViewer = null;
@@ -21,7 +21,7 @@ afterEach(() => {
 
 function mount(content, props = {}) {
   mountSeq += 1;
-  const viewer = createViewer(createApp);
+  const viewer = createViewer(createDshPlugin);
   disposeViewer = viewer.dispose;
   const View = viewer.SidebarJsonViewer;
   return render(React.createElement(View, {
@@ -37,19 +37,19 @@ function mount(content, props = {}) {
 test('jsonl files render as an array of parsed lines', async () => {
   const { container } = mount('{"a":1}\n\n{"a":2}\n', { path: 'D:/tmp/sample.jsonl' });
   await screen.findByRole('tree');
-  const labels = Array.from(container.querySelectorAll('.dsh-json-tree-index')).map((el) => el.textContent);
+  const labels = Array.from(container.querySelectorAll('.json-tree-kit-index')).map((el) => el.textContent);
   assert.deepEqual(labels, ['0', '1']);
-  assert.equal(container.querySelectorAll('.dsh-json-tree-state-msg').length, 0);
+  assert.equal(container.querySelectorAll('.json-tree-kit-state-msg').length, 0);
 });
 
 test('jsonl parse errors show the original file line number', async () => {
   const { container } = mount('{"a":1}\n{bad}\n', { path: 'D:/tmp/sample.jsonl' });
-  await waitFor(() => assert.ok(container.querySelector('.dsh-json-tree-state-msg')));
-  assert.match(container.querySelector('.dsh-json-tree-state-msg').textContent, /Line 2/);
-  assert.match(container.querySelector('.dsh-json-tree-state-at').textContent, /2/);
+  await waitFor(() => assert.ok(container.querySelector('.json-tree-kit-state-msg')));
+  assert.match(container.querySelector('.json-tree-kit-state-msg').textContent, /Line 2/);
+  assert.match(container.querySelector('.json-tree-kit-state-at').textContent, /2/);
 });
 
-test('query toolbar evaluates a JSONPath query and lists clickable matches', async () => {
+test('query toolbar evaluates a JSONPath query and renders path/value pairs as an interactive JSON tree', async () => {
   const { container } = mount({ items: [{ name: 'a', price: 5 }, { name: 'b', price: 20 }] });
   const input = await waitFor(() => container.querySelector('[data-json-tree-query-input]'));
   assert.ok(input);
@@ -57,14 +57,57 @@ test('query toolbar evaluates a JSONPath query and lists clickable matches', asy
   await waitFor(() => {
     const panel = container.querySelector('[data-json-tree-query]');
     assert.ok(panel);
-    assert.ok(panel.querySelector('[data-query-path="$.items[1].name"]'));
+    const tree = panel.querySelector('[data-json-tree-query-tree]');
+    assert.ok(tree);
+    assert.equal(tree.getAttribute('role'), 'tree');
+    assert.ok(tree.querySelectorAll('[role="treeitem"]').length > 0);
+    assert.deepEqual(JSON.parse(tree.getAttribute('data-json')), [{ path: '$.items[1].name', value: 'b' }]);
+    assert.ok(tree.textContent.includes('"path"'));
+    assert.ok(tree.textContent.includes('$.items[1].name'));
+    assert.ok(tree.textContent.includes('"value"'));
+    assert.ok(tree.textContent.includes('"b"'));
+    assert.equal(panel.querySelector('[data-query-path]'), null);
+    assert.equal(panel.querySelectorAll('button').length, 0);
   });
-  const row = container.querySelector('[data-query-path="$.items[1].name"]');
-  fireEvent.click(row);
-  await waitFor(() => {
-    const crumbs = Array.from(container.querySelectorAll('.dsh-json-tree-crumb')).map((el) => el.textContent);
-    assert.ok(crumbs.includes('name'));
+});
+
+test('query result JSON tree expands and collapses nested values', async () => {
+  const { container } = mount({ items: [{ nested: { deep: 111 } }] });
+  const input = await waitFor(() => container.querySelector('[data-json-tree-query-input]'));
+  fireEvent.change(input, { target: { value: '$.items[*].nested' } });
+  const tree = await waitFor(() => {
+    const element = container.querySelector('[data-json-tree-query-tree]');
+    assert.ok(element);
+    return element;
   });
+  assert.equal(within(tree).queryByText('"deep"'), null);
+  const valueRow = within(tree).getByText('"value"').closest('[role="treeitem"]');
+  assert.ok(valueRow);
+  assert.equal(valueRow.getAttribute('aria-expanded'), 'false');
+  fireEvent.click(valueRow);
+  await waitFor(() => assert.ok(within(tree).getByText('"deep"')));
+  assert.equal(valueRow.getAttribute('aria-expanded'), 'true');
+  fireEvent.keyDown(valueRow, { key: 'Enter' });
+  await waitFor(() => assert.equal(within(tree).queryByText('"deep"'), null));
+  assert.equal(valueRow.getAttribute('aria-expanded'), 'false');
+});
+
+test('query results with more than 2000 JSON nodes still render the interactive tree', async () => {
+  const items = Array.from({ length: 21 }, (_, i) => ({
+    expId: String(i + 2),
+    values: Array.from({ length: 150 }, (_, j) => j),
+  }));
+  const { container } = mount({ data: { businessConfigDTO: { typInfSnapList: items } } });
+  const input = await waitFor(() => container.querySelector('[data-json-tree-query-input]'));
+  fireEvent.change(input, { target: { value: '$.data.businessConfigDTO.typInfSnapList[?(@.expId > "1")]' } });
+  const tree = await waitFor(() => {
+    const element = container.querySelector('[data-json-tree-query-tree]');
+    assert.ok(element);
+    return element;
+  });
+  assert.ok(tree.querySelectorAll('[role="treeitem"]').length > 0);
+  assert.ok(tree.textContent.includes('$.data.businessConfigDTO.typInfSnapList[0]'));
+  assert.equal(container.querySelector('[data-json-tree-query] pre'), null);
 });
 
 test('query panel shows a readable error for malformed expressions', async () => {
@@ -76,6 +119,160 @@ test('query panel shows a readable error for malformed expressions', async () =>
     assert.ok(panel);
     assert.ok(panel.querySelector('[data-error="true"]'));
   });
+});
+
+test('query syntax help opens from the rightmost ? icon and Escape closes only the help', async () => {
+  const { container } = mount({ items: [{ name: 'a', price: 5 }, { name: 'b', price: 20 }] });
+  const input = await waitFor(() => container.querySelector('[data-json-tree-query-input]'));
+  fireEvent.change(input, { target: { value: '$.items[*].name' } });
+  const box = input.parentElement;
+  const help = box.querySelector('[data-json-tree-query-help]');
+  assert.ok(help);
+  assert.ok(help.querySelector('svg'));
+  assert.equal(help.textContent.trim(), '');
+  assert.equal(box.lastElementChild, help);
+  assert.equal(help.getAttribute('aria-expanded'), 'false');
+  fireEvent.click(help);
+  await waitFor(() => assert.ok(container.querySelector('[data-json-tree-query-help-panel]')));
+  const panel = container.querySelector('[data-json-tree-query-help-panel]');
+  assert.equal(help.getAttribute('aria-expanded'), 'true');
+  for (const token of ['$.key', '[*]', '[0:2]', '..key', '[?(@.price > 10)]', '@.field', '&&', '||', '==', 'true', 'null']) {
+    assert.ok(panel.textContent.includes(token), 'help lists ' + token);
+  }
+  fireEvent.keyDown(document, { key: 'Escape' });
+  await waitFor(() => assert.equal(container.querySelector('[data-json-tree-query-help-panel]'), null));
+  assert.equal(input.value, '$.items[*].name');
+  assert.equal(help.getAttribute('aria-expanded'), 'false');
+});
+
+test('selecting a node shows a Copy JSONPath footer action', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  const writes = [];
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: (text) => { writes.push(text); return Promise.resolve(); } },
+  });
+  try {
+    const { container } = mount({ name: 'Ada' });
+    const tree = await screen.findByRole('tree');
+    assert.equal(container.querySelector('[data-json-tree-query-copy-jsonpath]'), null);
+    const row = within(tree).getByText('"name"').closest('[role="treeitem"]');
+    assert.ok(row);
+    fireEvent.click(row);
+    const copy = await waitFor(() => {
+      const button = container.querySelector('[data-json-tree-query-copy-jsonpath]');
+      assert.ok(button);
+      return button;
+    });
+    assert.equal(copy.textContent, 'Copy JSONPath');
+    fireEvent.click(copy);
+    await waitFor(() => assert.deepEqual(writes, ['$.name']));
+    await waitFor(() => assert.match(copy.textContent, /Copied|已复制/));
+  } finally {
+    if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
+    else delete navigator.clipboard;
+  }
+});
+
+test('Generate JSONPath creates a numeric array filter and applies it to the query', async () => {
+  const { container } = mount([{ taxFreeAmount: 5 }, { taxFreeAmount: 150 }]);
+  const tree = await screen.findByRole('tree');
+  const keys = within(tree).getAllByText('"taxFreeAmount"');
+  assert.ok(keys.length >= 2);
+  fireEvent.click(keys[0]);
+  const generate = await waitFor(() => {
+    const button = container.querySelector('[data-json-tree-generate-jsonpath]');
+    assert.ok(button);
+    return button;
+  });
+  assert.equal(generate.textContent, 'Generate JSONPath');
+  assert.equal(generate.getAttribute('aria-expanded'), 'false');
+  fireEvent.click(generate);
+  const panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  const operator = panel.querySelector('[data-json-tree-generate-op]');
+  assert.equal(operator.value, '>');
+  const value = panel.querySelector('[data-json-tree-generate-value]');
+  assert.ok(value);
+  assert.equal(value.value, '');
+  const apply = panel.querySelector('[data-json-tree-generate-apply]');
+  assert.equal(apply.disabled, true);
+  fireEvent.change(value, { target: { value: '100' } });
+  const preview = panel.querySelector('[data-json-tree-generate-preview]');
+  await waitFor(() => assert.equal(preview.textContent, '$[?(@.taxFreeAmount > 100)].taxFreeAmount'));
+  assert.equal(apply.disabled, false);
+  fireEvent.click(panel.querySelector('[data-json-tree-generate-mode="element"]'));
+  await waitFor(() => assert.equal(preview.textContent, '$[?(@.taxFreeAmount > 100)]'));
+  assert.equal(panel.querySelector('[data-json-tree-generate-mode="element"]').getAttribute('aria-pressed'), 'true');
+  fireEvent.click(panel.querySelector('[data-json-tree-generate-mode="value"]'));
+  await waitFor(() => assert.equal(preview.textContent, '$[?(@.taxFreeAmount > 100)].taxFreeAmount'));
+  fireEvent.click(apply);
+  await waitFor(() => {
+    const input = container.querySelector('[data-json-tree-query-input]');
+    assert.equal(input.value, '$[?(@.taxFreeAmount > 100)].taxFreeAmount');
+    const queryPanel = container.querySelector('[data-json-tree-query]');
+    assert.ok(queryPanel);
+    const tree = queryPanel.querySelector('[data-json-tree-query-tree]');
+    assert.ok(tree);
+    assert.deepEqual(JSON.parse(tree.getAttribute('data-json')), [{ path: '$[1].taxFreeAmount', value: 150 }]);
+    assert.ok(tree.textContent.includes('$[1].taxFreeAmount'));
+    assert.equal(queryPanel.querySelector('[data-query-path]'), null);
+  });
+  assert.equal(container.querySelector('[data-json-tree-generate-panel]'), null);
+});
+
+test('Generate JSONPath adapts to string, boolean and null values, including nested paths', async () => {
+  const { container } = mount({ items: [{ name: 'Ada', active: true, note: null }] });
+  const tree = await screen.findByRole('tree');
+  const index = Array.from(tree.querySelectorAll('.json-tree-kit-index')).find((el) => el.textContent === '0');
+  assert.ok(index);
+  fireEvent.click(index.closest('[role="treeitem"]'));
+  await waitFor(() => assert.ok(within(tree).getByText('"name"')));
+  fireEvent.click(within(tree).getByText('"name"'));
+  await waitFor(() => assert.ok(container.querySelector('[data-json-tree-generate-jsonpath]')));
+  fireEvent.click(container.querySelector('[data-json-tree-generate-jsonpath]'));
+  let panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  const options = (root) => Array.from(root.querySelectorAll('[data-json-tree-generate-op] option')).map((el) => el.value);
+  assert.deepEqual(options(panel), ['>', '>=', '<', '<=', '==', '!=']);
+  assert.equal(panel.querySelector('[data-json-tree-generate-op]').value, '==');
+  let value = panel.querySelector('[data-json-tree-generate-value]');
+  assert.ok(value);
+  assert.equal(value.tagName, 'INPUT');
+  assert.equal(value.type, 'text');
+  fireEvent.change(value, { target: { value: 'Ada' } });
+  await waitFor(() => assert.equal(panel.querySelector('[data-json-tree-generate-preview]').textContent, '$.items[?(@.name == "Ada")].name'));
+  fireEvent.click(within(tree).getByText('"active"'));
+  await waitFor(() => assert.equal(container.querySelector('[data-json-tree-generate-panel]'), null));
+  fireEvent.click(container.querySelector('[data-json-tree-generate-jsonpath]'));
+  panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  assert.deepEqual(options(panel), ['==', '!=']);
+  value = panel.querySelector('[data-json-tree-generate-value]');
+  assert.ok(value);
+  assert.equal(value.tagName, 'SELECT');
+  assert.equal(value.value, 'true');
+  await waitFor(() => assert.equal(panel.querySelector('[data-json-tree-generate-preview]').textContent, '$.items[?(@.active == true)].active'));
+  fireEvent.click(within(tree).getByText('"note"'));
+  await waitFor(() => assert.equal(container.querySelector('[data-json-tree-generate-panel]'), null));
+  fireEvent.click(container.querySelector('[data-json-tree-generate-jsonpath]'));
+  panel = await waitFor(() => {
+    const el = container.querySelector('[data-json-tree-generate-panel]');
+    assert.ok(el);
+    return el;
+  });
+  assert.equal(panel.querySelector('[data-json-tree-generate-value]'), null);
+  assert.equal(panel.querySelector('[data-json-tree-generate-preview]').textContent, '$.items[?(@.note == null)].note');
+  assert.equal(panel.querySelector('[data-json-tree-generate-apply]').disabled, false);
 });
 
 test('export bar offers JSON, CSV and YAML output', async () => {
@@ -258,7 +455,7 @@ test('paste tab lets JSON be viewed without opening a file first', async () => {
     TextEditor: (props) => React.createElement('pre', { 'data-testid': 'mock-editor' }, props.content),
   };
   try {
-    const viewer = createViewer(createApp);
+    const viewer = createViewer(createDshPlugin);
     disposeViewer = viewer.dispose;
     assert.ok(viewer.PasteTab);
     const descriptor = viewer.registeredTabs.find((item) => /paste$/.test(String(item.id || '')));
@@ -382,8 +579,8 @@ test('table view supports column resizing and shared search filtering', async ()
   });
   const tree = await screen.findByRole('tree');
   fireEvent.click(within(tree).getByRole('button', { name: 'Table' }));
-  await waitFor(() => assert.ok(container.querySelector('.dsh-json-tree-table-panel')));
-  const table = container.querySelector('.dsh-json-tree-table');
+  await waitFor(() => assert.ok(container.querySelector('.json-tree-kit-table-panel')));
+  const table = container.querySelector('.json-tree-kit-table');
   const firstHeader = table.querySelector('th');
   const initialWidth = firstHeader.style.width;
   const handle = table.querySelector('[data-col-resize]');
