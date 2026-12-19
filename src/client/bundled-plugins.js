@@ -9,8 +9,14 @@ import shortcuts from '../../plugins/shortcuts.js';
 import expandControls from '../../plugins/expand-controls.js';
 import sortKeys from '../../plugins/sort-keys.js';
 import rainbowBrackets from '../../plugins/rainbow-brackets.js';
+import keySummary from '../../plugins/key-summary.js';
+import query from '../../plugins/query.js';
+import exportPlugin from '../../plugins/export.js';
+import strings from '../../plugins/strings.js';
+import diff from '../../plugins/diff.js';
 
 export const BUNDLED_PLUGINS = Object.freeze([
   tableView, search, copyValue, copyPath, locateSource, sourceEditor,
-  shortcuts, expandControls, sortKeys, rainbowBrackets,
+  shortcuts, expandControls, sortKeys, rainbowBrackets, keySummary,
+  query, exportPlugin, strings, diff,
 ]);

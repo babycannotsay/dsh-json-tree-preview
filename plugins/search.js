@@ -200,6 +200,14 @@ export default {
           envKey = nextKey;
           loadSaved();
         },
+        /* Typing only updates the input's state; the expensive filter/recompute
+           is deferred by the toolbar's debounce and applied via update(). */
+        setQueryInput: (query) => {
+          if (destroyed) return;
+          if (state.query === query) return;
+          state.query = query;
+          emit();
+        },
         update: (patch) => {
           if (destroyed || !patch) return;
           const previousNeedle = state.query.trim();
@@ -249,6 +257,14 @@ export default {
       const inputRef = useRef(null);
       const envTree = core.getTree();
       const envKey = core.getStorageKey();
+      const timerRef = useRef(null);
+      const flushPending = () => {
+        if (timerRef.current) {
+          clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+      };
+      useEffect(() => flushPending, []);
       useEffect(() => {
         controller.setEnvironment(envTree, envKey);
       }, [controller, envTree, envKey]);
@@ -259,9 +275,19 @@ export default {
         });
         return () => controller.setFocus(null);
       }, [controller]);
-      const change = (value) => {
-        controller.update({ query: value });
-        core.scrollToTop();
+      const change = (value, immediate) => {
+        controller.setQueryInput(value);
+        flushPending();
+        if (immediate) {
+          controller.update({ query: value });
+          core.scrollToTop();
+          return;
+        }
+        timerRef.current = setTimeout(() => {
+          timerRef.current = null;
+          controller.update({ query: value });
+          core.scrollToTop();
+        }, 140);
       };
       return h('div', { className: C + '-search' },
         h('input', {
@@ -275,10 +301,12 @@ export default {
           onKeyDown: (event) => {
             if (event.key === 'Enter') {
               event.preventDefault();
+              flushPending();
+              controller.update({ query: state.query });
               controller.step(event.shiftKey ? -1 : 1);
             } else if (event.key === 'Escape') {
               event.preventDefault();
-              change('');
+              change('', true);
             }
           },
         }),
@@ -289,7 +317,7 @@ export default {
           'aria-label': core.translate('matchCase'),
           'aria-pressed': state.caseSensitive ? 'true' : 'false',
           'data-active': state.caseSensitive ? 'true' : 'false',
-          onClick: () => controller.update({ caseSensitive: !state.caseSensitive }),
+          onClick: () => { flushPending(); controller.update({ caseSensitive: !state.caseSensitive }); },
         }, 'Aa'),
         h('button', {
           type: 'button',
@@ -298,14 +326,14 @@ export default {
           'aria-label': core.translate('useRegex'),
           'aria-pressed': state.useRegex ? 'true' : 'false',
           'data-active': state.useRegex ? 'true' : 'false',
-          onClick: () => controller.update({ useRegex: !state.useRegex }),
+          onClick: () => { flushPending(); controller.update({ useRegex: !state.useRegex }); },
         }, '.*'),
         h('select', {
           className: C + '-scope',
           value: state.scope,
           title: core.translate('scope'),
           'aria-label': core.translate('scope'),
-          onChange: (event) => controller.update({ scope: event.target.value }),
+          onChange: (event) => { flushPending(); controller.update({ scope: event.target.value }); },
         },
           h('option', { value: 'all' }, core.translate('scopeAll')),
           h('option', { value: 'keys' }, core.translate('scopeKeys')),
@@ -320,7 +348,7 @@ export default {
             type: 'button',
             className: C + '-clear',
             'aria-label': 'clear',
-            onClick: () => change(''),
+            onClick: () => change('', true),
           }, '×')
           : null);
     }

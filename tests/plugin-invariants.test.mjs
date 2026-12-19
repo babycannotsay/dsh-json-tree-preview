@@ -28,7 +28,10 @@ test('EN and ZH locale dictionaries expose the same keys', async () => {
 test('built-in plugins are self-contained ESM modules with localized metadata', async () => {
   const dir = join(root, 'plugins');
   const files = readdirSync(dir).filter((name) => name.endsWith('.js'));
-  assert.equal(files.length, 10);
+  assert.ok(files.length >= 15, 'expected all bundled feature plugins to be present (got ' + files.length + ')');
+  for (const required of ['query.js', 'export.js', 'strings.js', 'diff.js']) {
+    assert.ok(files.includes(required), required + ' plugin missing');
+  }
   for (const name of files) {
     const src = readFileSync(join(dir, name), 'utf8');
     assert.match(src, /export default\s*\{/, name + ' default export');

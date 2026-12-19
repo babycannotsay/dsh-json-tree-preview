@@ -2,7 +2,7 @@
   "name": "dsh-json-tree-preview",
   "version": "1.6.1",
   "type": "module",
-  "description": "Collapsible, colour-coded JSON tree renderer for the DeepSeek Harness right sidebar file preview, with a feature-plugin kernel, virtual scrolling, and bundled feature plugins for table view, search, copy, locate-source, source editing and shortcuts.",
+  "description": "Collapsible, colour-coded JSON/JSONL tree renderer for the DeepSeek Harness right sidebar file preview, with a feature-plugin kernel, virtual scrolling, and bundled feature plugins for table view, search, path-expression key info summaries with interactive JSON and template management, copy, locate-source, source editing, shortcuts, JSONPath query, export/convert (JSON/CSV/YAML), selected-value decoding and git-style JSON diff.",
   "license": "MIT",
   "types": "types/api.d.ts",
   "engines": {
@@ -22,7 +22,11 @@
     "deepseek-harness",
     "better-sidebar",
     "json",
+    "jsonl",
+    "ndjson",
     "json-viewer",
+    "jsonpath",
+    "json-diff",
     "tree-view",
     "document-preview"
   ],
@@ -38,6 +42,8 @@
     "src/client/*.js",
     "src/tree-model.js",
     "src/table-model.js",
+    "src/key-summary-model.js",
+    "src/key-summary-templates.js",
     "src/expansion-state.js",
     "types/api.d.ts",
     "plugins/*.js",
@@ -70,6 +76,8 @@
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
+    "diff": "^9.0.0",
+    "diff2html": "^3.8.17",
     "esbuild": "0.28.2",
     "jsdom": "^27.4.0",
     "json5": "^2.2.3",

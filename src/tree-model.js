@@ -171,6 +171,37 @@ function parseDocument(text, tolerant) {
   return { ok: false, message, at, position };
 }
 
+/* Parse JSON Lines / NDJSON: one JSON value per non-empty line. The result
+   is an array of the parsed line values so tree and table views work on it
+   directly; failures keep the original file line number. */
+function parseJsonl(text, tolerant) {
+  const source = typeof text === 'string' ? text : '';
+  const lines = source.split(/\r?\n/);
+  const values = [];
+  let lineStart = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const start = lineStart;
+    lineStart += line.length + (source[lineStart + line.length] === '\r' ? 2 : 1);
+    if (!line.trim()) continue;
+    const parsed = parseDocument(line, !!tolerant);
+    if (!parsed.ok) {
+      const column = parsed.at && parsed.at.column ? parsed.at.column : 1;
+      const localPosition = typeof parsed.position === 'number' && parsed.position >= 0
+        ? parsed.position
+        : Math.max(0, column - 1);
+      return {
+        ok: false,
+        message: 'Line ' + (i + 1) + ': ' + (parsed.message || 'Invalid JSON'),
+        at: { line: i + 1, column },
+        position: start + localPosition,
+      };
+    }
+    values.push(parsed.value);
+  }
+  return { ok: true, value: values };
+}
+
 /* ------------------------------------------------------------------ tree */
 
 function isContainer(node) {
@@ -363,7 +394,7 @@ function intersectSets(sets) {
 
 
 export {
-  decodeContent, locate, buildSourceMap, parseDocument,
+  decodeContent, locate, buildSourceMap, parseDocument, parseJsonl,
   isContainer, shortPrimitive, containerPreview, buildTree, computeRows, defaultExpanded,
   primitiveText, nodePath, findNodeByPath, compactOpenIds, encodeStoredExpansion,
   decodeStoredExpansion, intersectSets,

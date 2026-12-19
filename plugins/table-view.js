@@ -20,6 +20,24 @@ export default {
       const C = core.prefix;
       const { useState, useEffect, useMemo, useRef, useLayoutEffect } = core.React;
 
+    /* isObjectArray walks every child of an array node. The row action asks
+       for it on every visible row and the toolbar availability check asks on
+       every render, so memoize per tree+node; a new tree (file change, tree
+       transform) gets a fresh cache automatically. */
+    const objectArrayCache = new WeakMap();
+    function cachedIsObjectArray(tree, node) {
+      if (!tree || !node || node.kind !== 'array') return false;
+      let byNode = objectArrayCache.get(tree);
+      if (!byNode) {
+        byNode = new WeakMap();
+        objectArrayCache.set(tree, byNode);
+      }
+      if (byNode.has(node)) return byNode.get(node);
+      const value = isObjectArray(tree, node);
+      byNode.set(node, value);
+      return value;
+    }
+
     function primitiveText(node) {
       if (node.kind === 'string') return JSON.stringify(node.value);
       if (node.kind === 'null') return 'null';
@@ -506,7 +524,7 @@ export default {
           if (container) {
             const count = cell.kind === 'array' ? cell.value.length : Object.keys(cell.value).length;
             const preview = containerPreview(cell.value, cell.kind);
-            const subtable = typeof onOpenChild === 'function' && isObjectArray(tree, cell);
+            const subtable = typeof onOpenChild === 'function' && cachedIsObjectArray(tree, cell);
             return h('td', {
               key: column.id,
               className: cellClass,
@@ -613,9 +631,9 @@ export default {
       const tree = core.getTree();
       if (!tree) return null;
       const selected = core.getSelectedNode();
-      if (selected && isObjectArray(tree, selected)) return selected;
+      if (selected && cachedIsObjectArray(tree, selected)) return selected;
       const root = tree.nodes[tree.rootId];
-      return root && isObjectArray(tree, root) ? root : null;
+      return root && cachedIsObjectArray(tree, root) ? root : null;
     }
 
     function TableRowButton({ core, node, t }) {
@@ -640,13 +658,13 @@ export default {
         return candidate ? candidate.id : -1;
       });
       const [stack, setStack] = useState(() => (rootId >= 0 ? [rootId] : []));
-      const rootNode = rootId >= 0 && tree && tree.nodes[rootId] && isObjectArray(tree, tree.nodes[rootId])
+      const rootNode = rootId >= 0 && tree && tree.nodes[rootId] && cachedIsObjectArray(tree, tree.nodes[rootId])
         ? tree.nodes[rootId] : null;
       useEffect(() => {
         if (!rootNode) onExit();
       }, [rootNode, onExit]);
       if (!rootNode) return null;
-      const valid = stack.filter((id) => tree && tree.nodes[id] && isObjectArray(tree, tree.nodes[id]));
+      const valid = stack.filter((id) => tree && tree.nodes[id] && cachedIsObjectArray(tree, tree.nodes[id]));
       const chain = valid.length ? valid : [rootId];
       const reveal = (id) => {
         const target = tree.nodes[id];
@@ -656,7 +674,7 @@ export default {
       };
       return h('div', { className: C + '-table-stack' }, chain.map((id, index) => {
         const node = tree.nodes[id];
-        if (!node || !isObjectArray(tree, node)) return null;
+        if (!node || !cachedIsObjectArray(tree, node)) return null;
         const active = index === chain.length - 1;
         return h('div', {
           key: id + ':' + index,
@@ -674,7 +692,7 @@ export default {
           },
           onReveal: reveal,
           onOpenChild: (childId) => {
-            if (!tree.nodes[childId] || !isObjectArray(tree, tree.nodes[childId])) return;
+            if (!tree.nodes[childId] || !cachedIsObjectArray(tree, tree.nodes[childId])) return;
             setStack((previous) => [...previous.slice(0, index + 1), childId]);
           },
         }));
@@ -776,7 +794,7 @@ export default {
         id: 'table-view-row',
         when: (currentCore, node) => {
           const tree = currentCore.getTree();
-          return !!tree && !!node && isObjectArray(tree, node);
+          return !!tree && !!node && cachedIsObjectArray(tree, node);
         },
         render: (context) => h(TableRowButton, {
           core,

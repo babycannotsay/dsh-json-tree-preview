@@ -7,7 +7,7 @@ import {
   EN, ZH, setLocaleService, isChineseLocale, addLocaleMessages, lookupExtraLocale, resolveText,
 } from './i18n.js';
 import {
-  decodeContent, locate, buildSourceMap, parseDocument,
+  decodeContent, locate, buildSourceMap, parseDocument, parseJsonl,
   isContainer, shortPrimitive, containerPreview, buildTree, computeRows, defaultExpanded,
   primitiveText, nodePath, findNodeByPath, encodeStoredExpansion, decodeStoredExpansion,
   compactOpenIds, intersectSets,
@@ -110,9 +110,18 @@ export function createApp() {
 
     const { reportError, clearError } = session;
 
+    /* The combined plugin stylesheet only changes when the plugin ui (and
+       therefore ui.styles) changes, not on every tree/selection render. */
+    const styleText = useMemo(
+      () => CSS + (ui.styles && ui.styles.length
+        ? '\n' + ui.styles.map((item) => item.css || '').join('\n')
+        : ''),
+      [ui],
+    );
+
     return useMemo(
-      () => ({ ui, ready, dispatchSelection, errors, reportError, clearError }),
-      [ui, ready, dispatchSelection, errors, reportError, clearError],
+      () => ({ ui, ready, dispatchSelection, errors, reportError, clearError, styleText }),
+      [ui, ready, dispatchSelection, errors, reportError, clearError, styleText],
     );
   }
 
@@ -511,7 +520,12 @@ export function createApp() {
     : (typeof props.size === 'number' ? props.size : null);
     const tolerant = /\.(jsonc|json5)(?:[?#]|$)/i.test(typeof resourceAddress === 'string' ? resourceAddress : '')
     || /\.(jsonc|json5)$/i.test(typeof props.path === 'string' ? props.path : '');
-    const parsed = useMemo(() => (text == null ? null : parseDocument(text, tolerant)), [text, tolerant]);
+    const isJsonl = /\.(jsonl|ndjson)(?:[?#]|$)/i.test(typeof resourceAddress === 'string' ? resourceAddress : '')
+    || /\.(jsonl|ndjson)$/i.test(typeof props.path === 'string' ? props.path : '');
+    const parsed = useMemo(
+    () => (text == null ? null : (isJsonl ? parseJsonl(text, tolerant) : parseDocument(text, tolerant))),
+    [text, tolerant, isJsonl],
+    );
     const baseTree = useMemo(() => (parsed && parsed.ok ? buildTree(parsed.value) : null), [parsed]);
     const [treeVersion, setTreeVersion] = useState(0);
     const treeTransformsRef = useRef([]);
@@ -1239,9 +1253,7 @@ export function createApp() {
     },
     },
     props.styleOwnedByParent ? null : h('style', null,
-    CSS + (pluginUi.styles && pluginUi.styles.length
-      ? '\n' + pluginUi.styles.map((item) => item.css || '').join('\n')
-      : '')),
+    pluginHost && pluginHost.styleText ? pluginHost.styleText : CSS),
     pluginPanel, pluginFallbackBar, toolbar, pluginPanels, panel, crumbs);
   }
 
@@ -1384,9 +1396,7 @@ export function createApp() {
     }
     return h('div', { className: C + '-root', 'data-json-tree-root': 'true' },
     h('style', null,
-      CSS + (pluginUi.styles && pluginUi.styles.length
-      ? '\n' + pluginUi.styles.map((item) => item.css || '').join('\n')
-      : '')),
+      pluginHost.styleText || CSS),
     h('div', { className: C + '-modebar' },
       h('button', {
       type: 'button',
