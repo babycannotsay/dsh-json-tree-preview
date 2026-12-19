@@ -52,12 +52,22 @@ export async function setupUi() {
 
 export function createViewer(createApp) {
   let SidebarJsonViewer = null;
+  let PasteTab = null;
+  const registeredTabs = [];
   const disposers = [];
   const betterSidebar = {
     getFileViewers: () => [],
     registerFileViewer(definition) {
       SidebarJsonViewer = definition.component;
       return () => { SidebarJsonViewer = null; };
+    },
+    registerTab(definition) {
+      registeredTabs.push(definition);
+      if (definition && /paste$/.test(String(definition.id || ''))) {
+        PasteTab = definition.component;
+        return () => { PasteTab = null; };
+      }
+      return () => {};
     },
   };
   const documentPreviews = {
@@ -97,6 +107,8 @@ export function createViewer(createApp) {
   if (typeof SidebarJsonViewer !== 'function') throw new Error('sidebar viewer was not registered');
   return {
     SidebarJsonViewer,
+    PasteTab,
+    registeredTabs,
     dispose() {
       for (const dispose of disposers.reverse()) {
         try { dispose(); } catch (error) { /* teardown best effort */ }

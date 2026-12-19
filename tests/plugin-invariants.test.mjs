@@ -70,7 +70,7 @@ test('source editor forwards toolbar state without private mode rewrite', () => 
 });
 
 test('package version is compiled into the generated bundle', () => {
-  assert.equal(pkg.version, '1.6.1');
+  assert.equal(pkg.version, '1.6.2');
   assert.match(bundle, new RegExp('VERSION = "' + pkg.version.replace(/\./g, '\\.') + '"'));
   assert.ok(existsSync(join(root, 'lib/client.js')));
   assert.equal(existsSync(join(root, 'client.js')), false, 'no hand-maintained root client bundle');

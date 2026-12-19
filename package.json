@@ -1,8 +1,8 @@
 {
   "name": "dsh-json-tree-preview",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "type": "module",
-  "description": "Collapsible, colour-coded JSON/JSONL tree renderer for the DeepSeek Harness right sidebar file preview, with a feature-plugin kernel, virtual scrolling, and bundled feature plugins for table view, search, path-expression key info summaries with interactive JSON and template management, copy, locate-source, source editing, shortcuts, JSONPath query, export/convert (JSON/CSV/YAML), selected-value decoding and git-style JSON diff.",
+  "description": "Collapsible, colour-coded JSON/JSONL tree renderer for the DeepSeek Harness right sidebar file preview, with a feature-plugin kernel, virtual scrolling, and bundled feature plugins for table view, search, path-expression key info summaries with interactive JSON and template management, copy, locate-source, source editing, shortcuts, JSONPath query, export/convert (JSON/CSV/YAML), selected-value decoding, paste-JSON viewing, JSON Schema validation, resizable table columns and git-style JSON diff with local file loading, patch copy and shared search filtering.",
   "license": "MIT",
   "types": "types/api.d.ts",
   "engines": {
@@ -28,7 +28,8 @@
     "jsonpath",
     "json-diff",
     "tree-view",
-    "document-preview"
+    "document-preview",
+    "json-schema"
   ],
   "exports": {
     ".": "./index.js",

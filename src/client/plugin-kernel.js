@@ -8,7 +8,7 @@
 import { EN, addLocaleMessages as defaultAddLocaleMessages } from './i18n.js';
 import { intersectSets } from '../tree-model.js';
 
-const DEFAULT_VERSION = '1.6.1';
+const DEFAULT_VERSION = '1.6.2';
 const DEFAULT_API_VERSION = 3;
 
 export const PLUGIN_STORE = 'dsh-json-tree:plugins:v1';

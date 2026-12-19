@@ -18,6 +18,11 @@ const MESSAGES = {
     scSchemaParse: 'Cannot parse the schema: {message}',
     scFileError: 'Cannot read the schema file',
     scSummary: 'Errors',
+    scValidWarn: 'Passed with {count} warning(s) — validation may be incomplete',
+    scBadSchema: 'Invalid JSON Schema: {message}',
+    scWarnUnsupported: 'Unsupported keyword "{keyword}" at {path} is ignored; the result may be incomplete',
+    scWarnNoConstraints: 'This schema has no validation constraints — every JSON document will pass',
+    scWarnings: 'Warnings',
   },
   zh: {
     scTitle: 'JSON Schema 校验',
@@ -34,6 +39,11 @@ const MESSAGES = {
     scSchemaParse: 'Schema 解析失败：{message}',
     scFileError: '读取 Schema 文件失败',
     scSummary: '错误列表',
+    scValidWarn: '校验通过，但有 {count} 条提示 — 结果可能不完整',
+    scBadSchema: 'JSON Schema 无效：{message}',
+    scWarnUnsupported: 'Schema 包含未支持的校验关键字 “{keyword}”（位于 {path}），已忽略，校验结果可能不完整',
+    scWarnNoConstraints: '该 Schema 没有任何校验约束 —— 任何 JSON 都会通过校验',
+    scWarnings: '提示',
   },
 };
 
@@ -83,6 +93,9 @@ export default {
 .${C}-schema-status{font-size:11px;line-height:1.4}
 .${C}-schema-ok{color:var(--dsw-alias-state-success-primary,#2da44e)}
 .${C}-schema-bad{color:var(--dsw-alias-state-error-primary,#d1242f)}
+.${C}-schema-warn{color:var(--dsw-alias-state-warning-primary,#b26a00)}
+.${C}-schema-warnings{display:flex;flex-direction:column;gap:2px;border:1px solid var(--dsw-alias-border-l1);border-radius:4px;background:var(--dsw-alias-bg-base);padding:4px}
+.${C}-schema-warning{font-size:10.5px;line-height:1.4;color:var(--dsw-alias-state-warning-primary,#b26a00);padding:2px 4px}
 .${C}-schema-errors{display:flex;flex-direction:column;gap:2px;max-height:170px;overflow:auto;border:1px solid var(--dsw-alias-border-l1);border-radius:4px;background:var(--dsw-alias-bg-base);padding:4px}
 .${C}-schema-error{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;border:0;border-radius:3px;background:transparent;color:inherit;font:inherit;font-size:11px;padding:4px 6px;cursor:pointer}
 .${C}-schema-error:hover{background:var(--dsw-alias-bg-layer-2)}
@@ -148,6 +161,16 @@ export default {
         setState({ schemaError: error && error.message ? String(error.message) : 'validation failed', result: null });
         return;
       }
+      if (result.schemaValid === false) {
+        const detail = result.errors && result.errors.length
+          ? result.errors.map((item) => item.path + ': ' + item.message).join('; ')
+          : 'invalid schema';
+        setState({
+          schemaError: t('scBadSchema').split('{message}').join(detail),
+          result: null,
+        });
+        return;
+      }
       setState({ schemaError: '', result });
       core.patchState({ schemaText: trimmed });
     };
@@ -183,14 +206,33 @@ export default {
       const fileRef = useRef(null);
       if (!state.open) return null;
       const result = state.result;
+      const warningText = (warning) => {
+        if (!warning) return '';
+        if (warning.code === 'unsupported') {
+          return t('scWarnUnsupported')
+            .split('{keyword}').join(warning.keyword || '')
+            .split('{path}').join(warning.path || '$');
+        }
+        if (warning.code === 'no-constraints') return t('scWarnNoConstraints');
+        return warning.message || '';
+      };
+      const warnings = result && Array.isArray(result.warnings) ? result.warnings : [];
       let status = null;
       if (state.schemaError) {
         status = h('div', { className: C + '-schema-status ' + C + '-schema-bad', 'data-schema-error': 'true' }, state.schemaError);
       } else if (result) {
-        status = result.valid
-          ? h('div', { className: C + '-schema-status ' + C + '-schema-ok', 'data-schema-valid': 'true' }, '✓ ' + t('scValid'))
-          : h('div', { className: C + '-schema-status ' + C + '-schema-bad', 'data-schema-invalid': 'true' },
-            t('scInvalid').split('{count}').join(String(result.errors.length)));
+        if (result.valid && warnings.length > 0) {
+          status = h('div', {
+            className: C + '-schema-status ' + C + '-schema-warn',
+            'data-schema-valid': 'true',
+            'data-schema-warn': 'true',
+          }, '! ' + t('scValidWarn').split('{count}').join(String(warnings.length)));
+        } else {
+          status = result.valid
+            ? h('div', { className: C + '-schema-status ' + C + '-schema-ok', 'data-schema-valid': 'true' }, '✓ ' + t('scValid'))
+            : h('div', { className: C + '-schema-status ' + C + '-schema-bad', 'data-schema-invalid': 'true' },
+              t('scInvalid').split('{count}').join(String(result.errors.length)));
+        }
       }
       const errorList = result && !result.valid && !state.schemaError
         ? h('div', { className: C + '-schema-errors', role: 'list', 'aria-label': t('scSummary') },
@@ -209,6 +251,16 @@ export default {
           },
             h('span', { className: C + '-schema-error-path' }, error.path),
             h('span', { className: C + '-schema-error-msg' }, error.message))))
+        : null;
+      const warningList = warnings.length
+        ? h('div', { className: C + '-schema-warnings', role: 'list', 'aria-label': t('scWarnings'), 'data-schema-warnings': 'true' },
+          warnings.map((warning, index) => h('div', {
+            key: 'w:' + String(index) + ':' + (warning.keyword || '') + ':' + (warning.path || ''),
+            role: 'listitem',
+            className: C + '-schema-warning',
+            'data-schema-warning': warning.code || 'warning',
+            'data-schema-keyword': warning.keyword || '',
+          }, warningText(warning))))
         : null;
       return h('div', { className: C + '-schema', 'data-schema-panel': 'true' },
         h('div', { className: C + '-schema-head' },
@@ -264,7 +316,8 @@ export default {
           onBlur: () => { if (state.schemaText.trim()) core.patchState({ schemaText: state.schemaText.trim() }); },
         }),
         status,
-        errorList);
+        errorList,
+        warningList);
     }
 
     const stopToolbar = core.toolbar.add({

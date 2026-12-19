@@ -218,3 +218,187 @@ test('diff view ignores object key order by default and can show reorderings', a
   });
   assert.equal(container.querySelector('[data-diff-ignore-order]').getAttribute('data-diff-ignore-order'), 'false');
 });
+
+test('paste JSON modal renders pasted document and returns to original', async () => {
+  globalThis.__dshJsonTreeEditorExports__ = {
+    TextEditor: (props) => React.createElement('pre', { 'data-testid': 'mock-editor' }, props.content),
+  };
+  try {
+    const { container } = mount({ original: 1 });
+    await screen.findByRole('tree');
+    assert.ok(container.querySelector('[data-mode="source"]'));
+    fireEvent.click(container.querySelector('[data-sidebar-paste]'));
+    await waitFor(() => assert.ok(container.querySelector('[data-paste-modal]')));
+    fireEvent.change(container.querySelector('[data-paste-input]'), { target: { value: '{bad' } });
+    fireEvent.click(container.querySelector('[data-paste-submit]'));
+    await waitFor(() => assert.ok(container.querySelector('[data-paste-error]')));
+    fireEvent.change(container.querySelector('[data-paste-input]'), { target: { value: '{"pasted":{"value":42}}' } });
+    fireEvent.click(container.querySelector('[data-paste-submit]'));
+    await waitFor(() => {
+      const pasted = container.querySelector('[data-sidebar-pasted]');
+      assert.ok(pasted);
+      assert.match(pasted.textContent, /pasted/);
+      assert.match(pasted.textContent, /42/);
+      // While a pasted document is open, the source editor of the original file is unreachable.
+      assert.equal(container.querySelector('[data-mode="source"]'), null);
+    });
+    fireEvent.click(container.querySelector('[data-sidebar-paste-back]'));
+    await waitFor(() => {
+      assert.equal(container.querySelector('[data-sidebar-pasted]'), null);
+      assert.match(container.textContent, /original/);
+      assert.ok(container.querySelector('[data-mode="source"]'));
+    });
+  } finally {
+    delete globalThis.__dshJsonTreeEditorExports__;
+  }
+});
+
+test('paste tab lets JSON be viewed without opening a file first', async () => {
+  globalThis.__dshJsonTreeEditorExports__ = {
+    TextEditor: (props) => React.createElement('pre', { 'data-testid': 'mock-editor' }, props.content),
+  };
+  try {
+    const viewer = createViewer(createApp);
+    disposeViewer = viewer.dispose;
+    assert.ok(viewer.PasteTab);
+    const descriptor = viewer.registeredTabs.find((item) => /paste$/.test(String(item.id || '')));
+    assert.ok(descriptor);
+    assert.match(descriptor.title(), /JSON/i);
+    const { container } = render(React.createElement(viewer.PasteTab, {}));
+    await waitFor(() => assert.ok(container.querySelector('[data-paste-tab-empty]')));
+    fireEvent.click(container.querySelector('[data-paste-tab-start]'));
+    await waitFor(() => assert.ok(container.querySelector('[data-paste-modal]')));
+    fireEvent.change(container.querySelector('[data-paste-input]'), { target: { value: '{"standalone":{"ok":true}}' } });
+    fireEvent.click(container.querySelector('[data-paste-submit]'));
+    await waitFor(() => {
+      const pasted = container.querySelector('[data-pasted-view]');
+      assert.ok(pasted);
+      assert.match(pasted.textContent, /standalone/);
+      assert.equal(container.querySelector('[data-mode="source"]'), null);
+      assert.equal(container.querySelector('[data-mode]'), null);
+    });
+    fireEvent.click(container.querySelector('[data-paste-tab-edit]'));
+    await waitFor(() => assert.ok(container.querySelector('[data-paste-modal]')));
+    const input = container.querySelector('[data-paste-input]');
+    assert.match(input.value, /standalone/);
+    fireEvent.change(input, { target: { value: '{"edited":2}' } });
+    fireEvent.click(container.querySelector('[data-paste-submit]'));
+    await waitFor(() => assert.match(container.querySelector('[data-pasted-view]').textContent, /edited/));
+    fireEvent.click(container.querySelector('[data-paste-tab-clear]'));
+    await waitFor(() => assert.ok(container.querySelector('[data-paste-tab-empty]')));
+  } finally {
+    delete globalThis.__dshJsonTreeEditorExports__;
+  }
+});
+
+test('schema plugin validates the current document and lists errors', async () => {
+  const { container } = mount({ a: 'x' });
+  await screen.findByRole('tree');
+  const toggle = await waitFor(() => {
+    const button = container.querySelector('[data-schema-toggle]');
+    assert.ok(button);
+    return button;
+  });
+  fireEvent.click(toggle);
+  const input = await waitFor(() => {
+    const el = container.querySelector('[data-schema-input]');
+    assert.ok(el);
+    return el;
+  });
+  fireEvent.change(input, { target: { value: '{"type":"object","required":["a","id"]}' } });
+  fireEvent.click(container.querySelector('[data-schema-validate]'));
+  await waitFor(() => {
+    assert.ok(container.querySelector('[data-schema-invalid]'));
+    const items = container.querySelectorAll('[data-schema-error-item]');
+    assert.ok(items.length >= 1);
+    assert.match(items[0].textContent, /id/);
+  });
+  fireEvent.change(input, { target: { value: '{"type":"object","required":["a"],"properties":{"a":{"type":"string"}}}' } });
+  fireEvent.click(container.querySelector('[data-schema-validate]'));
+  await waitFor(() => assert.ok(container.querySelector('[data-schema-valid]')));
+  fireEvent.change(input, { target: { value: '{bad' } });
+  fireEvent.click(container.querySelector('[data-schema-validate]'));
+  await waitFor(() => assert.ok(container.querySelector('[data-schema-error]')));
+  // A non-object schema must be rejected as an invalid schema, not reported as passing.
+  fireEvent.change(input, { target: { value: '["not","a","schema"]' } });
+  fireEvent.click(container.querySelector('[data-schema-validate]'));
+  await waitFor(() => {
+    assert.ok(container.querySelector('[data-schema-error]'));
+    assert.match(container.querySelector('[data-schema-error]').textContent, /schema/i);
+  });
+  // A schema with no constraints and one with unsupported keywords must not silently claim full validity.
+  fireEvent.change(input, { target: { value: '{"title":"no rules"}' } });
+  fireEvent.click(container.querySelector('[data-schema-validate]'));
+  await waitFor(() => {
+    assert.ok(container.querySelector('[data-schema-warning="no-constraints"]'));
+    assert.ok(container.querySelector('[data-schema-warn]'));
+  });
+  fireEvent.change(input, { target: { value: '{"type":"object","unevaluatedProperties":false}' } });
+  fireEvent.click(container.querySelector('[data-schema-validate]'));
+  await waitFor(() => {
+    assert.ok(container.querySelector('[data-schema-warning="unsupported"]'));
+    assert.ok(container.querySelector('[data-schema-warn]'));
+  });
+});
+
+test('diff view exposes patch copy and filters visible diff lines from search', async () => {
+  const { container } = mount({ a: 1 });
+  const toggle = await waitFor(() => {
+    const button = Array.from(container.querySelectorAll('button')).find((item) => /JSON diff|JSON 对比/.test(item.textContent || ''));
+    assert.ok(button);
+    return button;
+  });
+  fireEvent.click(toggle);
+  const textarea = await waitFor(() => container.querySelector('[data-diff-input]'));
+  fireEvent.change(textarea, { target: { value: '{"a":1,"needle":2}' } });
+  await waitFor(() => {
+    assert.ok(container.querySelector('[data-diff-copy-patch]'));
+    assert.ok(container.querySelector('[data-diff-pick]'));
+    assert.ok(container.querySelector('[data-diff-file]'));
+  });
+  const search = await waitFor(() => container.querySelector('[data-json-tree-search="true"]'));
+  fireEvent.change(search, { target: { value: 'needle' } });
+  await waitFor(() => {
+    const stats = container.querySelector('[data-diff-filter-stats]');
+    assert.ok(stats);
+    assert.match(stats.textContent, /1 \/ \d+/);
+    const hidden = Array.from(container.querySelectorAll('[data-diff-html] tr')).filter((row) => row.style.display === 'none');
+    assert.ok(hidden.length >= 1);
+  });
+  fireEvent.change(search, { target: { value: 'zzz-no-match' } });
+  await waitFor(() => {
+    const stats = container.querySelector('[data-diff-filter-stats]');
+    assert.ok(stats);
+    assert.match(stats.textContent, /No diff lines|没有匹配/);
+  });
+});
+
+test('table view supports column resizing and shared search filtering', async () => {
+  const { container } = mount({
+    items: [
+      { name: 'beta', score: 2 },
+      { name: 'alpha', score: 1 },
+    ],
+  });
+  const tree = await screen.findByRole('tree');
+  fireEvent.click(within(tree).getByRole('button', { name: 'Table' }));
+  await waitFor(() => assert.ok(container.querySelector('.dsh-json-tree-table-panel')));
+  const table = container.querySelector('.dsh-json-tree-table');
+  const firstHeader = table.querySelector('th');
+  const initialWidth = firstHeader.style.width;
+  const handle = table.querySelector('[data-col-resize]');
+  assert.ok(handle);
+  fireEvent.pointerDown(handle, { clientX: 100, pointerId: 1, button: 0 });
+  fireEvent.pointerMove(window, { clientX: 180, pointerId: 1 });
+  fireEvent.pointerUp(window, { clientX: 180, pointerId: 1 });
+  await waitFor(() => {
+    assert.notEqual(firstHeader.style.width, initialWidth);
+  });
+  const search = await waitFor(() => container.querySelector('[data-json-tree-search="true"]'));
+  fireEvent.change(search, { target: { value: 'alpha' } });
+  await waitFor(() => {
+    const rows = Array.from(table.querySelectorAll('tbody tr')).map((row) => row.textContent);
+    assert.ok(rows.some((text) => /alpha/.test(text)));
+    assert.ok(!rows.some((text) => /beta/.test(text)));
+  });
+});

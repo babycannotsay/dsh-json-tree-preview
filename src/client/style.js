@@ -88,6 +88,20 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
 .${C}-pluginbar{flex:none;display:flex;align-items:center;justify-content:flex-end;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
 .${C}-viewbar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
 .${C}-viewbar .${C}-search{flex:1 1 auto;max-width:none}
+.${C}-pastedwrap{display:flex;flex-direction:column;height:100%;min-height:0;flex:1 1 auto}
+.${C}-pastedwrap>.${C}{flex:1 1 auto;min-height:0;height:auto}
+.${C}-pastebar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.${C}-pasteoverlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.42)}
+.${C}-pastebox{display:flex;flex-direction:column;gap:8px;width:min(720px,100%);max-height:85vh;padding:14px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.${C}-pastehead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
+.${C}-pastetext{flex:1 1 auto;min-height:220px;max-height:56vh;resize:vertical;padding:10px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.5;outline:none;white-space:pre;overflow:auto}
+.${C}-pastetext:focus-visible{border-color:var(--dsw-alias-brand-primary)}
+.${C}-pasteerror{font-size:12px;color:var(--dsw-alias-state-error-primary);white-space:pre-wrap;word-break:break-word}
+.${C}-pasteactions{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.${C}-sidebar-pasted{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.${C}-sidebar-pasted>.${C}-root{flex:1 1 auto;min-height:0}
+.${C}-pastetab{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;height:100%}
+.${C}-pastetab-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;flex:1 1 auto;padding:24px;text-align:center;color:var(--dsw-alias-label-tertiary);font-size:12.5px}
 .${C}-plugin-slot{display:inline-flex;align-items:center}
 .${C}-rowact{flex:none;align-self:flex-start;margin-top:1px;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-left:2px;padding:0 4px;border:0;border-radius:4px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:10.5px;line-height:1;cursor:pointer;opacity:.55;transition:opacity .12s ease,background-color .12s ease,color .12s ease}
 .${C}-row:hover .${C}-rowact,.${C}-row:focus-within .${C}-rowact{opacity:1}

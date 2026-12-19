@@ -485,6 +485,73 @@ export function createApp() {
     }
   }
 
+  function createPastedEntry(text) {
+    if (typeof text !== 'string' || !text.trim()) return { ok: false, message: '' };
+    const checked = parseDocument(text, false);
+    if (!checked || !checked.ok) {
+      return { ok: false, message: checked && checked.message ? checked.message : '' };
+    }
+    return {
+      ok: true,
+      entry: {
+        id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+        text,
+      },
+    };
+  }
+
+  function renderPasteDialog(t, opts) {
+    if (!opts || !opts.open) return null;
+    return h('div', {
+      className: C + '-pasteoverlay',
+      'data-paste-modal': 'true',
+      role: 'dialog',
+      'aria-modal': 'true',
+      onClick: (event) => {
+        if (event && event.target === event.currentTarget) opts.onClose();
+      },
+    }, h('div', { className: C + '-pastebox' },
+      h('div', { className: C + '-pastehead' },
+        h('span', null, t('pasteTitle')),
+        h('button', {
+          type: 'button',
+          className: C + '-btn',
+          'data-paste-close': 'true',
+          onClick: opts.onClose,
+        }, t('pasteClose'))),
+      h('textarea', {
+        className: C + '-pastetext',
+        'data-paste-input': 'true',
+        value: opts.text,
+        placeholder: t('pastePlaceholder'),
+        spellCheck: false,
+        autoFocus: true,
+        onChange: (event) => opts.onText(event && event.target ? String(event.target.value || '') : ''),
+        onKeyDown: (event) => {
+          if (event && (event.ctrlKey || event.metaKey) && String(event.key || '').toLowerCase() === 'enter') {
+            event.preventDefault();
+            opts.onSubmit();
+          }
+        },
+      }),
+      opts.error
+        ? h('div', { className: C + '-pasteerror', 'data-paste-error': 'true' }, opts.error)
+        : null,
+      h('div', { className: C + '-pasteactions' },
+        h('button', {
+          type: 'button',
+          className: C + '-btn',
+          'data-paste-clear': 'true',
+          onClick: opts.onClear,
+        }, t('pasteClear')),
+        h('button', {
+          type: 'button',
+          className: C + '-btn',
+          'data-paste-submit': 'true',
+          onClick: opts.onSubmit,
+        }, t('pasteView')))));
+  }
+
   /* ------------------------------------------------------------------- body */
 
   function JsonTreeBodyCore(props) {
@@ -552,6 +619,10 @@ export function createApp() {
     const [selected, setSelected] = useState(-1);
     const [pluginFilter, setPluginFilter] = useState(null);
     const [activeViewId, setActiveViewId] = useState(null);
+    const [pasteOpen, setPasteOpen] = useState(false);
+    const [pasteText, setPasteText] = useState('');
+    const [pasteError, setPasteError] = useState('');
+    const [pasted, setPasted] = useState(null);
     const [range, setRange] = useState({ start: 0, end: FALLBACK_ROWS });
     const [heightsTick, setHeightsTick] = useState(0);
     const scrollEl = useRef(null);
@@ -1127,6 +1198,19 @@ export function createApp() {
     const toolbar = viewActive ? null : h('div', { className: C + '-toolbar' },
     viewModeButtons,
     pluginUi.toolbar.map((item) => renderPluginAction(item, C + '-btn', itemContext)),
+    props.hidePaste
+      ? null
+      : h('button', {
+        type: 'button',
+        className: C + '-btn',
+        title: t('pasteJson'),
+        'aria-label': t('pasteJson'),
+        'data-paste-json': 'true',
+        onClick: () => {
+          setPasteError('');
+          setPasteOpen(true);
+        },
+      }, t('pasteJson')),
     props.hidePluginUi
       ? null
       : h('button', {
@@ -1142,6 +1226,32 @@ export function createApp() {
       ? h('span', { className: C + '-stat' },
       tree.nodes.length + ' ' + t('nodes') + (size == null ? '' : ' · ' + (size / 1024).toFixed(1) + ' KB'))
       : null);
+
+    const submitPaste = () => {
+      const created = createPastedEntry(pasteText);
+      if (!created.ok) {
+        setPasteError(t('pasteInvalid') + (created.message ? '：' + created.message : ''));
+        return;
+      }
+      setPasteError('');
+      setPasteOpen(false);
+      setPasted(created.entry);
+    };
+    const pasteModal = renderPasteDialog(t, {
+      open: pasteOpen,
+      text: pasteText,
+      error: pasteError,
+      onClose: () => {
+        setPasteOpen(false);
+        setPasteError('');
+      },
+      onText: (value) => setPasteText(value),
+      onClear: () => {
+        setPasteText('');
+        setPasteError('');
+      },
+      onSubmit: submitPaste,
+    });
 
     let panel;
     if (text == null || !text.trim()) {
@@ -1241,6 +1351,34 @@ export function createApp() {
       ? h('div', { className: C + '-viewbar' },
         viewSearchItems.map((item) => renderPluginAction(item, C + '-btn', itemContext)))
       : null;
+    if (pasted) {
+      return h('div', { className: C + '-pastedwrap', 'data-pasted-view': 'true' },
+        h('div', { className: C + '-pastebar' },
+          h('span', { className: C + '-pastehead', style: { flex: '1 1 auto', justifyContent: 'flex-start' } }, t('pasteTitle')),
+          h('button', {
+            type: 'button',
+            className: C + '-btn',
+            'data-paste-back': 'true',
+            onClick: () => setPasted(null),
+          }, t('pasteBack')),
+          h('button', {
+            type: 'button',
+            className: C + '-btn',
+            'data-paste-edit': 'true',
+            onClick: () => {
+              setPasteText(pasted.text);
+              setPasted(null);
+              setPasteOpen(true);
+            },
+          }, t('pasteEdit'))),
+        h(JsonTreeBodyStandalone, {
+          key: pasted.id,
+          text: pasted.text,
+          path: 'pasted-' + pasted.id + '.json',
+          t: rawT,
+          hidePluginUi: props.hidePluginUi,
+        }));
+    }
     return h('div', {
     className: C,
     'data-json-tree': 'true',
@@ -1268,7 +1406,7 @@ export function createApp() {
     },
     props.styleOwnedByParent ? null : h('style', null,
     pluginHost && pluginHost.styleText ? pluginHost.styleText : CSS),
-    pluginPanel, pluginFallbackBar, viewSearchBar, toolbar, pluginPanels, panel, crumbs);
+    pluginPanel, pluginFallbackBar, viewSearchBar, toolbar, pasteModal, pluginPanels, panel, crumbs);
   }
 
   function JsonTreeBodyStandalone(props) {
@@ -1337,6 +1475,9 @@ export function createApp() {
     const stored = MODE_STORE.get(modeKey);
     setModeState(typeof stored === 'string' && stored ? stored : 'tree');
     setSourceTarget(null);
+    setPasted(null);
+    setPasteOpen(false);
+    setPasteError('');
     }, [modeKey]);
     const activeModeEntry = mode !== 'tree'
     ? pluginUi.modes.find((entry) => entry.id === mode
@@ -1371,6 +1512,10 @@ export function createApp() {
     if (sourceModeAvailable) setMode('source');
     }, [setMode, sourceModeAvailable]);
     const [pluginsOpen, setPluginsOpen] = useState(false);
+    const [pasted, setPasted] = useState(null);
+    const [pasteOpen, setPasteOpen] = useState(false);
+    const [pasteText, setPasteText] = useState('');
+    const [pasteError, setPasteError] = useState('');
     /* The host's props.content only refreshes when the sidebar itself
      reloads; after an in-place save we keep the saved text here, so a
      remounted source editor (after switching to tree and back) must be
@@ -1417,48 +1562,122 @@ export function createApp() {
     onReload: props.onReload,
     onLocateSource: sourceModeAvailable ? onLocateSource : undefined,
     hidePluginUi: true,
+    hidePaste: true,
     styleOwnedByParent: true,
-    hidden: sourceContent != null,
+    hidden: sourceContent != null || pasted != null,
     t,
     pluginHost,
     pluginLiveRef: liveRef,
     });
+    const submitSidebarPaste = () => {
+      const created = createPastedEntry(pasteText);
+      if (!created.ok) {
+        setPasteError(t('pasteInvalid') + (created.message ? '：' + created.message : ''));
+        return;
+      }
+      setPasteError('');
+      setPasteOpen(false);
+      setPasted(created.entry);
+    };
+    const sidebarPasteModal = renderPasteDialog(t, {
+      open: pasteOpen,
+      text: pasteText,
+      error: pasteError,
+      onClose: () => {
+        setPasteOpen(false);
+        setPasteError('');
+      },
+      onText: (value) => setPasteText(value),
+      onClear: () => {
+        setPasteText('');
+        setPasteError('');
+      },
+      onSubmit: submitSidebarPaste,
+    });
+    const pastedView = pasted
+      ? h('div', { className: C + '-sidebar-pasted', 'data-sidebar-pasted': 'true' },
+        h(JsonTreeBodyStandalone, {
+          key: pasted.id,
+          text: pasted.text,
+          path: 'pasted-' + pasted.id + '.json',
+          t,
+          hidePluginUi: true,
+          hidePaste: true,
+          styleOwnedByParent: true,
+        }))
+      : null;
     return h('div', { className: C + '-root', 'data-json-tree-root': 'true' },
     h('style', null,
       pluginHost.styleText || CSS),
     h('div', { className: C + '-modebar' },
+      pasted
+        ? [
+          h('button', {
+            key: 'pasted-back',
+            type: 'button',
+            className: C + '-modebtn',
+            'data-sidebar-paste-back': 'true',
+            title: t('pasteBackFile'),
+            onClick: () => setPasted(null),
+          }, '← ' + t('pasteBackFile')),
+          h('button', {
+            key: 'pasted-edit',
+            type: 'button',
+            className: C + '-modebtn',
+            'data-sidebar-paste-edit': 'true',
+            onClick: () => {
+              setPasteText(pasted.text);
+              setPasted(null);
+              setPasteError('');
+              setPasteOpen(true);
+            },
+          }, t('pasteEdit')),
+        ]
+        : [
+          h('button', {
+            key: 'mode-tree',
+            type: 'button',
+            className: C + '-modebtn',
+            'data-mode': 'tree',
+            'data-active': mode === 'tree' ? 'true' : 'false',
+            onClick: () => setMode('tree'),
+          }, t('viewTree')),
+          pluginUi.modes.filter((entry) => pluginViewModeAvailable(entry, hostReportError)).map((entry) => {
+            const context = modeContextFor(entry);
+            const label = typeof entry.label === 'function' ? entry.label(context) : (entry.label || entry.id);
+            const title = typeof entry.title === 'function' ? entry.title(context) : (entry.title || label);
+            const active = mode === entry.id;
+            return h('button', {
+              key: entry.__reactKey || entry.key || entry.id,
+              type: 'button',
+              className: C + '-modebtn',
+              'data-mode': entry.id,
+              title,
+              'aria-label': title,
+              'data-active': active ? 'true' : 'false',
+              onClick: () => {
+                try {
+                  if (typeof entry.onSelect === 'function') entry.onSelect(context);
+                  hostClearError(entry.owner || 'page');
+                  setMode(entry.id);
+                } catch (error) {
+                  hostReportError(entry.owner || 'page', error);
+                }
+              },
+            }, label);
+          }),
+        ],
+      h('span', { className: C + '-modebar-spacer' }),
       h('button', {
       type: 'button',
       className: C + '-modebtn',
-      'data-mode': 'tree',
-      'data-active': mode === 'tree' ? 'true' : 'false',
-      onClick: () => setMode('tree'),
-      }, t('viewTree')),
-      pluginUi.modes.filter((entry) => pluginViewModeAvailable(entry, hostReportError)).map((entry) => {
-      const context = modeContextFor(entry);
-      const label = typeof entry.label === 'function' ? entry.label(context) : (entry.label || entry.id);
-      const title = typeof entry.title === 'function' ? entry.title(context) : (entry.title || label);
-      const active = mode === entry.id;
-      return h('button', {
-        key: entry.__reactKey || entry.key || entry.id,
-        type: 'button',
-        className: C + '-modebtn',
-        'data-mode': entry.id,
-        title,
-        'aria-label': title,
-        'data-active': active ? 'true' : 'false',
-        onClick: () => {
-        try {
-          if (typeof entry.onSelect === 'function') entry.onSelect(context);
-          hostClearError(entry.owner || 'page');
-          setMode(entry.id);
-        } catch (error) {
-          hostReportError(entry.owner || 'page', error);
-        }
-        },
-      }, label);
-      }),
-      h('span', { className: C + '-modebar-spacer' }),
+      title: t('pasteJson'),
+      'data-sidebar-paste': 'true',
+      onClick: () => {
+        setPasteError('');
+        setPasteOpen(true);
+      },
+      }, t('pasteJson')),
       h('button', {
       type: 'button',
       className: C + '-modebtn',
@@ -1467,11 +1686,102 @@ export function createApp() {
       'data-active': pluginsOpen ? 'true' : 'false',
       onClick: () => setPluginsOpen((value) => !value),
       }, t('plugins'))),
+    sidebarPasteModal,
     pluginsOpen
       ? h(PluginManagerPanel, { t, errors: pluginHost.errors, onClose: () => setPluginsOpen(false) })
       : null,
     treeView,
-    sourceContent);
+    pasted ? pastedView : sourceContent);
+  }
+
+  function JsonPasteTab() {
+    const t = useCallback((key) => resolveText(translate, key), []);
+    const [pasted, setPasted] = useState(null);
+    const [pasteOpen, setPasteOpen] = useState(false);
+    const [pasteText, setPasteText] = useState('');
+    const [pasteError, setPasteError] = useState('');
+    const submit = () => {
+      const created = createPastedEntry(pasteText);
+      if (!created.ok) {
+        setPasteError(t('pasteInvalid') + (created.message ? '：' + created.message : ''));
+        return;
+      }
+      setPasteError('');
+      setPasteOpen(false);
+      setPasted(created.entry);
+    };
+    const modal = renderPasteDialog(t, {
+      open: pasteOpen,
+      text: pasteText,
+      error: pasteError,
+      onClose: () => {
+        setPasteOpen(false);
+        setPasteError('');
+      },
+      onText: (value) => setPasteText(value),
+      onClear: () => {
+        setPasteText('');
+        setPasteError('');
+      },
+      onSubmit: submit,
+    });
+    return h('div', { className: C + '-pastetab', 'data-paste-tab': 'true' },
+      h('style', null, CSS),
+      h('div', { className: C + '-modebar' },
+        h('span', { className: C + '-modebtn', 'data-paste-tab-title': 'true' }, t('pasteTabTitle')),
+        h('span', { className: C + '-modebar-spacer' }),
+        pasted
+          ? h('button', {
+            type: 'button',
+            className: C + '-modebtn',
+            'data-paste-tab-edit': 'true',
+            onClick: () => {
+              setPasteText(pasted.text);
+              setPasted(null);
+              setPasteError('');
+              setPasteOpen(true);
+            },
+          }, t('pasteEdit'))
+          : null,
+        pasted
+          ? h('button', {
+            type: 'button',
+            className: C + '-modebtn',
+            'data-paste-tab-clear': 'true',
+            onClick: () => setPasted(null),
+          }, t('pasteNew'))
+          : null,
+        h('button', {
+          type: 'button',
+          className: C + '-modebtn',
+          'data-paste-tab-open': 'true',
+          onClick: () => {
+            setPasteError('');
+            setPasteOpen(true);
+          },
+        }, t('pasteJson'))),
+      modal,
+      pasted
+        ? h('div', { className: C + '-sidebar-pasted', 'data-pasted-view': 'true' },
+          h(JsonTreeBodyStandalone, {
+            key: pasted.id,
+            text: pasted.text,
+            path: 'pasted-' + pasted.id + '.json',
+            t,
+            hidePaste: true,
+            styleOwnedByParent: true,
+          }))
+        : h('div', { className: C + '-pastetab-empty', 'data-paste-tab-empty': 'true' },
+          h('div', null, t('pasteTabEmpty')),
+          h('button', {
+            type: 'button',
+            className: C + '-btn',
+            'data-paste-tab-start': 'true',
+            onClick: () => {
+              setPasteError('');
+              setPasteOpen(true);
+            },
+          }, t('pasteJson'))));
   }
 
   /* ------------------------------------------------------------------ apply */
@@ -1524,26 +1834,47 @@ export function createApp() {
     };
 
     const registerSidebar = (service) => {
+      const disposers = [];
       try {
       const list = service.getFileViewers ? service.getFileViewers() : [];
       if (Array.isArray(list) && list.some((viewer) => viewer && viewer.id === DEF_ID)) {
-        return () => {};
+        // File viewer already registered (e.g. HMR); still ensure the paste tab exists.
+      } else if (typeof service.registerFileViewer === 'function') {
+        try {
+          const dispose = service.registerFileViewer({
+            id: DEF_ID,
+            title: titleText,
+            exts: EXTENSIONS,
+            priority: 50,
+            fetchStrategy: 'fsRead',
+            component: SidebarJsonViewer,
+          });
+          if (typeof dispose === 'function') disposers.push(dispose);
+        } catch (error) {
+          reportHostError('file viewer registration failed', error);
+        }
       }
       } catch (error) { reportHostError('file viewer listing failed', error); }
-      try {
-      const dispose = service.registerFileViewer({
-        id: DEF_ID,
-        title: titleText,
-        exts: EXTENSIONS,
-        priority: 50,
-        fetchStrategy: 'fsRead',
-        component: SidebarJsonViewer,
-      });
-      return typeof dispose === 'function' ? dispose : () => {};
-      } catch (error) {
-      reportHostError('file viewer registration failed', error);
-      return () => {};
+      if (typeof service.registerTab === 'function') {
+        try {
+          const disposeTab = service.registerTab({
+            id: DEF_ID + ':paste',
+            title: () => resolveText(translate, 'pasteTabTitle'),
+            description: () => resolveText(translate, 'pasteTabDesc'),
+            order: 120,
+            single: true,
+            component: JsonPasteTab,
+          });
+          if (typeof disposeTab === 'function') disposers.push(disposeTab);
+        } catch (error) {
+          reportHostError('paste tab registration failed', error);
+        }
       }
+      return () => {
+        for (let i = disposers.length - 1; i >= 0; i--) {
+          try { disposers[i](); } catch (error) { reportHostError('sidebar disposer failed', error); }
+        }
+      };
     };
 
     /* Optional services are declared through Cordis dependency injection:
@@ -1559,7 +1890,7 @@ export function createApp() {
       ctx.inject(['betterSidebar'], (scope) => {
       const service = (scope && scope.betterSidebar)
         || (scope && scope.get && scope.get('betterSidebar'));
-      if (!service || typeof service.registerFileViewer !== 'function') return;
+      if (!service || (typeof service.registerFileViewer !== 'function' && typeof service.registerTab !== 'function')) return;
       scope.effect(() => registerSidebar(service));
       });
     }

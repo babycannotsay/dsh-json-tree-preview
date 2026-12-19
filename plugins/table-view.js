@@ -346,7 +346,7 @@ export default {
         if (event && event.button != null && event.button !== 0) return;
         if (event && typeof event.preventDefault === 'function') event.preventDefault();
         if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-        let startWidth = widths.columns[id];
+        let startWidth = id === '#' ? widths.index : widths.columns[id];
         if ((!startWidth || customWidths[id] == null) && typeof headRefs.current.get === 'function') {
           const el = headRefs.current.get(id);
           if (el && typeof el.getBoundingClientRect === 'function') {
@@ -378,7 +378,8 @@ export default {
         if (typeof event.preventDefault === 'function') event.preventDefault();
         if (typeof event.stopPropagation === 'function') event.stopPropagation();
         const step = event.key === 'ArrowLeft' ? -16 : 16;
-        const current = (customWidths[id] != null ? customWidths[id] : widths.columns[id]) || 120;
+        const fallback = id === '#' ? (widths.index || 44) : 120;
+        const current = (customWidths[id] != null ? customWidths[id] : (id === '#' ? widths.index : widths.columns[id])) || fallback;
         const width = Math.max(56, Math.min(900, Math.round(current + step)));
         setCustomWidths((previous) => Object.assign({}, previous, { [id]: width }));
         setWidths((previous) => ({
@@ -610,6 +611,11 @@ export default {
           ref: (el) => setHeadRef('#', el),
           className: C + '-th ' + C + '-th-idx' + (lastPinnedId === null ? ' ' + C + '-pin-edge' : ''),
           scope: 'col',
+          style: customWidths['#'] == null ? undefined : {
+            width: customWidths['#'] + 'px',
+            minWidth: customWidths['#'] + 'px',
+            maxWidth: customWidths['#'] + 'px',
+          },
         }, '#', h('span', {
           role: 'separator',
           className: C + '-th-resize',
@@ -650,6 +656,11 @@ export default {
         h('td', {
           key: '#',
           className: C + '-td ' + C + '-td-idx' + (lastPinnedId === null ? ' ' + C + '-pin-edge' : ''),
+          style: customWidths['#'] == null ? undefined : {
+            width: customWidths['#'] + 'px',
+            minWidth: customWidths['#'] + 'px',
+            maxWidth: customWidths['#'] + 'px',
+          },
         },
         h('button', {
           type: 'button',
