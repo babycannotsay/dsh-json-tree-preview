@@ -20,7 +20,7 @@
 
 ## 功能
 
-- 树形视图：每个节点可单独展开 / 折叠，带缩进引导线，并按类型给值着色（字符串 / 数字 / 布尔 / null）。
+- 树形视图：每个节点可单独展开 / 折叠，带缩进引导线，并按类型给值着色（字符串 / 数字 / 布尔 / null）。**彩虹括号**按嵌套层级给树视图和表格详情中的 `{}` / `[]` 着色，成对开闭的括号颜色相同。
 - 工具栏：一个**展开控制**菜单，内含**全部展开**、**全部折叠**和**展开到层级**（1–4），一个**键名排序**切换按钮（原始顺序 / 升序 / 降序；只影响显示，通过树变换实现），以及节点数 / 文件大小指示。
 - 搜索支持范围（全部 / 键 / 值 / 路径）、区分大小写和正则表达式；结果列表最多显示 200 条，并显示匹配计数（`3/12`）。搜索词生效时树会过滤为匹配节点（保留祖先节点以便查看上下文），并用 `Enter` / `Shift+Enter` 在匹配间跳转；`Ctrl`/`Cmd`+`F` 聚焦搜索框，`Esc` 清空搜索。搜索词、范围和其他搜索选项按文件记住。
 - 点击键或值即可选中节点。底部栏显示可点击的面包屑路径（`$ › nested › deep › items › [2]`）和**复制路径**按钮。
@@ -33,7 +33,7 @@
 - **源码编辑模式（可选）**：当前宿主提供编辑器代码块 / 模块加载器时，在页头切换 **Tree** / **Source**，用侧边栏代码编辑器打开 JSON（语法高亮、行号、查找、撤销、`Ctrl`/`Cmd`+`S`、冲突检测）。宿主未提供该加载器时，不显示 Source 模式；若仍尝试打开，会显示本地化的说明而不是让查看器崩溃，树、搜索、表格、复制、定位等功能继续可用。源码编辑器原样转发宿主工具栏状态（不再把模式改写为 `edit`），在宿主提供公开编辑器 API 之前仍依赖旧的编辑器代码块契约。
 - **树视图只读**：树形视图仅用于查看，修改走宿主 / 源码编辑器。
 - **数组对象表格视图**：选中节点（或根节点）是非空且元素全为对象的数组时，工具栏显示**表格**按钮；同样的数组对象节点值旁也会显示一个小表格图标，点击后会选中该节点并直接进入表格视图，效果与工具栏按钮一致。列取所有对象键的并集（按首次出现顺序），缺失单元格显示 `—`；支持吸顶表头、点击表头排序（升序 / 降序 / 取消）、分批显示更多行，以及点击行号复制整行美化 JSON。对象值列会递归展开为点分路径子列（最多 4 层、100 列；对象与原始值混合的列保留父值并追加子列）。对象数组单元格会显示子表格标记，点击后进入带返回上一级面包屑的嵌套子表格，并保留父表格状态。列可固定到左侧（按实测列宽计算粘性偏移），也可拖动表头手柄调整顺序，或在手柄上按 `Alt+←/→` 移动；列顺序和固定状态在表格关闭后重置。其他嵌套对象和数组显示为紧凑摘要（`{…} N 个字段` / `[…] N 项`）和简短预览；点击可打开详情面板，查看语法高亮的格式化 JSON、复制 JSON、在树形中定位，支持 `Esc` 或点击遮罩关闭。
-- **随包功能插件**：数组对象表格视图、搜索、复制路径 / 值、在源码中定位、源码编辑、树内快捷键，以及工具栏的**展开控制**菜单和**键名排序**都拆成 `plugins/*.js` 中的独立 ES 模块插件，在构建时打进分发的客户端，并通过与本地脚本相同的插件内核和 `core` API 激活。可在**插件**面板中启用或停用内置插件；面板用当前界面语言显示各插件的语义化名称与说明，只持久化开关状态。
+- **随包功能插件**：数组对象表格视图、搜索、复制路径 / 值、在源码中定位、源码编辑、树内快捷键，以及工具栏的**展开控制**菜单、**键名排序**和**彩虹括号**都拆成 `plugins/*.js` 中的独立 ES 模块插件，在构建时打进分发的客户端，并通过与本地脚本相同的插件内核和 `core` API 激活。可在**插件**面板中启用或停用内置插件；面板用当前界面语言显示各插件的语义化名称与说明，只持久化开关状态。
 - **本地插件脚本**：顶部栏有**插件**入口，可选择本地 `.js` 文件。添加时会先确认，因为本地脚本以完整页面权限运行（可以读取 `localStorage`、改动页面）；脚本保存在 `localStorage`，每次打开 JSON 查看器时自动再次运行。面板中可启用/停用、删除，并显示加载或运行时错误。详见[本地插件脚本](#本地插件脚本)。
 
 ## 安装
@@ -57,7 +57,7 @@ npm install -g dsh-json-tree-preview      # 或在 DSH 插件管理器中安装
 
 在 JSON 查看器中点击顶部栏右侧的**插件**按钮（不使用侧边栏外壳的宿主中，树形工具栏和表格视图也提供同一入口）。点击**添加插件脚本…**并确认信任提示后选择本地 `.js` 文件，文件文本会保存在 `localStorage` 的 `dsh-json-tree:plugins:v1` 键下；已启用的脚本在页面首次挂载 JSON 查看器时注入一次，之后每个打开的 JSON 视图都会用新的 `core` 激活其功能。再次选择同名文件即可替换已保存的文本（保留启用/停用状态）；用复选框启用/停用，用 `×` 删除。加载、运行和激活错误会显示在对应脚本名旁；浏览器存储写入失败也会在面板中提示，避免刷新后才丢失插件。
 
-表格视图、搜索、复制动作、源码定位、源码编辑、树内快捷键导航、展开控制和键名排序本身也都是插件功能：表格使用 `viewModes`（id `table`）并注册 `rowActions`（id `table-view-row`），点击节点旁的表格图标时调用 `core.enterView('table', node.id)`；搜索使用 `toolbar` + `panels`（id `search`）、通过 `core.filters.add` 驱动过滤，并注册 `search-focus` 快捷键（`Ctrl`/`Cmd`+`F`），复制路径 / 值使用 `footer` / `rowActions`（id `copy-path` / `copy-value`），源码定位使用 `footer`（id `locate-source`），源码编辑使用 `modes`（id `source`，通过 `available` 检测宿主能力），快捷键使用 `keybindings` 注册树内导航（`ArrowUp`/`ArrowDown`/`ArrowLeft`/`ArrowRight`/`Home`/`End`/`Enter`/`Space`），展开控制只注册一个 `toolbar`（`expand-controls`），用紧凑菜单提供全部展开、全部折叠和展开到层级，键名排序使用 `toolbar` + `core.treeTransforms`（`sort-keys`）。本地脚本通过同一个 `window.DshJsonTree.register(...)` 接口注册自己的功能。
+表格视图、搜索、复制动作、源码定位、源码编辑、树内快捷键导航、展开控制和键名排序本身也都是插件功能：表格使用 `viewModes`（id `table`）并注册 `rowActions`（id `table-view-row`），点击节点旁的表格图标时调用 `core.enterView('table', node.id)`；搜索使用 `toolbar` + `panels`（id `search`）、通过 `core.filters.add` 驱动过滤，并注册 `search-focus` 快捷键（`Ctrl`/`Cmd`+`F`），复制路径 / 值使用 `footer` / `rowActions`（id `copy-path` / `copy-value`），源码定位使用 `footer`（id `locate-source`），源码编辑使用 `modes`（id `source`，通过 `available` 检测宿主能力），快捷键使用 `keybindings` 注册树内导航（`ArrowUp`/`ArrowDown`/`ArrowLeft`/`ArrowRight`/`Home`/`End`/`Enter`/`Space`），展开控制只注册一个 `toolbar`（`expand-controls`），用紧凑菜单提供全部展开、全部折叠和展开到层级，键名排序使用 `toolbar` + `core.treeTransforms`（`sort-keys`），彩虹括号只通过 `core.styles.add` 按嵌套深度给括号着色（`rainbow-brackets`）。本地脚本通过同一个 `window.DshJsonTree.register(...)` 接口注册自己的功能。
 
 ### 随包功能插件
 
@@ -129,7 +129,7 @@ window.DshJsonTree.register({
 | `src/tree-model.js` | 纯树 / 解析 / 持久化逻辑，由 Node 直接单元测试。 |
 | `src/table-model.js` | 纯表格模型：对象列展开、行单元格、排序，以及固定列与列顺序状态。 |
 | `src/expansion-state.js` | 纯展开 reducer（普通与过滤模式），由 Node 直接单元测试。 |
-| `plugins/*.js` | 随包 ES 模块功能插件：`table-view`、`search`、`copy-value`、`copy-path`、`locate-source`、`source-editor`、`shortcuts`、`expand-controls`、`sort-keys`。 |
+| `plugins/*.js` | 随包 ES 模块功能插件：`table-view`、`search`、`copy-value`、`copy-path`、`locate-source`、`source-editor`、`shortcuts`、`expand-controls`、`sort-keys`、`rainbow-brackets`。 |
 | `lib/client.js` | esbuild 生成的客户端包（React 外部、宿主模块加载器包装），内嵌随包功能插件；这是 `./client` 的导出目标。 |
 | `scripts/build-plugins.mjs` | 用 esbuild 生成 `lib/client.js` 的构建脚本；`--check` 只比较生成结果，不写文件。 |
 | `types/api.d.ts` | 本地插件脚本的 TypeScript 声明：`Window.DshJsonTree` 全局 API、`PluginFeature` 与 `PluginCore`；包通过 `types` 字段导出，`engines.dsh` 声明运行版本下界，无需 `@types/react` 即可使用。 |

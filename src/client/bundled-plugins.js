@@ -8,8 +8,9 @@ import sourceEditor from '../../plugins/source-editor.js';
 import shortcuts from '../../plugins/shortcuts.js';
 import expandControls from '../../plugins/expand-controls.js';
 import sortKeys from '../../plugins/sort-keys.js';
+import rainbowBrackets from '../../plugins/rainbow-brackets.js';
 
 export const BUNDLED_PLUGINS = Object.freeze([
   tableView, search, copyValue, copyPath, locateSource, sourceEditor,
-  shortcuts, expandControls, sortKeys,
+  shortcuts, expandControls, sortKeys, rainbowBrackets,
 ]);

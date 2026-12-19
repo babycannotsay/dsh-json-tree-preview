@@ -149,6 +149,7 @@ export default {
       let last = 0;
       let match;
       let index = 0;
+      let bracketDepth = 0;
       while ((match = re.exec(pretty))) {
         if (match.index > last) out.push(pretty.slice(last, match.index));
         if (match[1] != null) {
@@ -165,7 +166,18 @@ export default {
         } else if (match[5] != null) {
           out.push(h('span', { key: index++, className: C + '-prim', 'data-kind': 'null' }, match[5]));
         } else {
-          out.push(h('span', { key: index++, className: C + '-punct' }, match[6]));
+          const token = match[6];
+          let depth;
+          if (token === '{' || token === '[') {
+            depth = bracketDepth;
+            bracketDepth += 1;
+          } else if (token === '}' || token === ']') {
+            bracketDepth = Math.max(0, bracketDepth - 1);
+            depth = bracketDepth;
+          }
+          const props = { key: index++, className: C + '-punct' };
+          if (depth !== undefined) props['data-bracket-depth'] = depth;
+          out.push(h('span', props, token));
         }
         last = re.lastIndex;
       }

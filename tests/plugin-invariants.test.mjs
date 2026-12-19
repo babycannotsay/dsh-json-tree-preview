@@ -28,7 +28,7 @@ test('EN and ZH locale dictionaries expose the same keys', async () => {
 test('built-in plugins are self-contained ESM modules with localized metadata', async () => {
   const dir = join(root, 'plugins');
   const files = readdirSync(dir).filter((name) => name.endsWith('.js'));
-  assert.equal(files.length, 9);
+  assert.equal(files.length, 10);
   for (const name of files) {
     const src = readFileSync(join(dir, name), 'utf8');
     assert.match(src, /export default\s*\{/, name + ' default export');
@@ -67,7 +67,7 @@ test('source editor forwards toolbar state without private mode rewrite', () => 
 });
 
 test('package version is compiled into the generated bundle', () => {
-  assert.equal(pkg.version, '1.6.0');
+  assert.equal(pkg.version, '1.6.1');
   assert.match(bundle, new RegExp('VERSION = "' + pkg.version.replace(/\./g, '\\.') + '"'));
   assert.ok(existsSync(join(root, 'lib/client.js')));
   assert.equal(existsSync(join(root, 'client.js')), false, 'no hand-maintained root client bundle');
@@ -78,6 +78,17 @@ test('tree transforms are host-owned and survive sidebar remounts', () => {
   assert.match(kernel, /core\.treeTransforms\s*=\s*\{\s*add:\s*\(transform\)\s*=>\s*\{[\s\S]{0,240}registerEntry\('treeTransforms'/);
   assert.doesNotMatch(kernel, /core\.treeTransforms\s*=\s*\{\s*add:\s*\(transform\)\s*=>\s*\{[\s\S]{0,240}\blive\(\)/);
   assert.match(app, /pluginUi\.treeTransforms/);
+});
+
+test('rainbow brackets colours braces by nesting depth', () => {
+  const src = read('plugins/rainbow-brackets.js');
+  assert.match(src, /id:\s*'rainbow-brackets'/);
+  assert.match(src, /core\.styles\.add\(/);
+  assert.match(src, /data-depth/);
+  assert.match(src, /data-bracket-depth/);
+  assert.match(read('src/client/bundled-plugins.js'), /rainbow-brackets\.js/);
+  const table = read('plugins/table-view.js');
+  assert.match(table, /data-bracket-depth/);
 });
 
 test('expand controls are merged into one compact plugin menu', () => {
