@@ -151,6 +151,9 @@ export default {
           matches: state.matches,
           activeId: state.activeId,
           emptyText: state.error ? core.translate('regexInvalid') : '',
+          needle: state.needle,
+          caseSensitive: state.caseSensitive,
+          useRegex: state.useRegex,
           onReveal: (id) => {
             if (controller) controller.setActiveId(id);
           },

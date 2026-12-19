@@ -30,6 +30,13 @@ const MESSAGES = {
     dfRemoved: 'removed lines',
     dfLargeLimited: 'The document is large, so the full view is limited to the changed hunks.',
     dfTooLarge: 'The difference is too large to render in detail ({added} added, {removed} removed lines). Try reducing the comparison document or inspect specific nodes with JSON query.',
+    dfPickFile: 'Load file',
+    dfCopyPatch: 'Copy patch',
+    dfCopied: 'Copied',
+    dfFileError: 'Cannot read the file',
+    dfFiltered: '{shown} / {total} diff lines match',
+    dfNoMatch: 'No diff lines match the current search',
+    dfDropHint: 'Drop a JSON file here',
   },
   zh: {
     dfTitle: 'JSON 对比',
@@ -51,6 +58,13 @@ const MESSAGES = {
     dfRemoved: '删除行',
     dfLargeLimited: '文档较大，完整视图已自动限制为仅显示差异附近的片段。',
     dfTooLarge: '差异过大，暂不渲染详细对比（+{added} 行 / -{removed} 行）。请缩小对比文档，或使用 JSON 查询检查具体节点。',
+    dfPickFile: '选择文件',
+    dfCopyPatch: '复制补丁',
+    dfCopied: '已复制',
+    dfFileError: '读取文件失败',
+    dfFiltered: '匹配 {shown} / {total} 行',
+    dfNoMatch: '没有匹配当前搜索的差异行',
+    dfDropHint: '拖入 JSON 文件',
   },
 };
 
@@ -69,6 +83,25 @@ function baseName(path) {
   if (typeof path !== 'string' || !path) return 'document.json';
   const parts = path.split(/[\\/]/);
   return parts[parts.length - 1] || 'document.json';
+}
+
+function readFileText(file, done) {
+  if (!file) return;
+  if (typeof file.text === 'function') {
+    Promise.resolve(file.text()).then(
+      (text) => done(String(text || '')),
+      (error) => done(null, error || new Error('read failed')),
+    );
+    return;
+  }
+  if (typeof FileReader !== 'function') {
+    done(null, new Error('FileReader unavailable'));
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => done(String(reader.result || ''));
+  reader.onerror = () => done(null, reader.error || new Error('read failed'));
+  reader.readAsText(file);
 }
 
 export default {
@@ -99,6 +132,8 @@ export default {
 .${C}-diffseg button[aria-pressed="true"]{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-brand-primary)}
 .${C}-diffclear{height:22px;padding:0 7px;border:1px solid var(--dsw-alias-border-l1);border-radius:4px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
 .${C}-diffclear:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
+.${C}-difffile{display:none}
+.${C}-diffview[data-diff-dragover="true"]{box-shadow:inset 0 0 0 2px var(--dsw-alias-brand-primary)}
 .${C}-difftextarea{width:100%;min-height:58px;max-height:140px;resize:vertical;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l1);border-radius:4px;background:var(--dsw-alias-bg-base);color:inherit;font-family:var(--dsw-alias-font-mono,ui-monospace,monospace);font-size:11px;line-height:1.45;padding:5px 7px}
 .${C}-difftextarea::placeholder{color:var(--dsw-alias-label-tertiary)}
 .${C}-diffbody{flex:1 1 auto;min-height:0;overflow:auto;background:var(--dsw-alias-bg-base)}
@@ -146,7 +181,14 @@ export default {
       const [format, setFormat] = useState(initial.format);
       const [onlyChanges, setOnlyChanges] = useState(initial.onlyChanges);
       const [ignoreOrder, setIgnoreOrder] = useState(initial.ignoreOrder);
+      const [fileError, setFileError] = useState('');
+      const [dragOver, setDragOver] = useState(false);
+      const [copiedPatch, setCopiedPatch] = useState(false);
+      const [filterStats, setFilterStats] = useState(null);
       const storageKeyRef = useRef(context.storageKey);
+      const fileInputRef = useRef(null);
+      const diffRootRef = useRef(null);
+      const searchFilter = context.filter || null;
 
       useEffect(() => {
         if (storageKeyRef.current === context.storageKey) return;
@@ -190,8 +232,30 @@ export default {
       const clearOther = () => {
         setOther('');
         setSettledOther('');
+        setFileError('');
         persist({ other: '' });
       };
+      const applyOther = (text) => {
+        setOther(text);
+        setSettledOther(text);
+        setFileError('');
+        core.patchState({ diffView: { other: text, format, onlyChanges, ignoreOrder } });
+      };
+      const loadFile = (file) => {
+        if (!file) return;
+        readFileText(file, (text, error) => {
+          if (error || text == null) {
+            setFileError(t('dfFileError'));
+            return;
+          }
+          applyOther(text);
+        });
+      };
+      useEffect(() => {
+        if (!copiedPatch) return undefined;
+        const timer = setTimeout(() => setCopiedPatch(false), 1400);
+        return () => clearTimeout(timer);
+      }, [copiedPatch]);
 
       const tree = context.tree;
       const rootValue = tree && tree.nodes && tree.nodes[tree.rootId] ? tree.nodes[tree.rootId].value : undefined;
@@ -224,7 +288,7 @@ export default {
           else if (line.startsWith('-')) removed += 1;
         }
         const counts = { added, removed };
-        if (patchLines > PATCH_LINE_LIMIT) return { status: 'too-large', counts };
+        if (patchLines > PATCH_LINE_LIMIT) return { status: 'too-large', counts, patch };
         const html = renderDiffHtml(patch, {
           drawFileList: false,
           outputFormat: format === 'line' ? 'line-by-line' : 'side-by-side',
@@ -235,8 +299,46 @@ export default {
           showInvisibles: false,
           renderNothingWhenEmpty: true,
         });
-        return { status: 'diff', html, counts, limitedFull };
+        return { status: 'diff', html, counts, limitedFull, patch };
       }, [tree, oldText, settledOther, format, onlyChanges, ignoreOrder]);
+
+      const filterActive = !!(searchFilter && typeof searchFilter.needle === 'string' && searchFilter.needle);
+      useEffect(() => {
+        if (result.status !== 'diff' || !filterActive) {
+          setFilterStats(null);
+          return;
+        }
+        const root = diffRootRef.current;
+        if (!root || typeof root.querySelectorAll !== 'function') return;
+        const needle = searchFilter.needle;
+        const caseSensitive = !!searchFilter.caseSensitive;
+        const useRegex = !!searchFilter.useRegex;
+        let regex = null;
+        if (useRegex) {
+          try { regex = new RegExp(needle, caseSensitive ? '' : 'i'); } catch (error) { regex = null; }
+        }
+        const lowerNeedle = needle.toLowerCase();
+        const rows = root.querySelectorAll('tr');
+        let total = 0;
+        let shown = 0;
+        for (const row of rows) {
+          const cell = typeof row.querySelector === 'function'
+            ? row.querySelector('.d2h-code-line, .d2h-code-side-line')
+            : null;
+          if (!cell) continue;
+          total++;
+          const text = row.textContent || '';
+          let match;
+          if (regex) match = regex.test(text);
+          else if (caseSensitive) match = text.includes(needle);
+          else match = text.toLowerCase().includes(lowerNeedle);
+          if (row.style) row.style.display = match ? '' : 'none';
+          if (match) shown++;
+        }
+        setFilterStats((previous) => (previous && previous.total === total && previous.shown === shown
+          ? previous
+          : { total, shown }));
+      }, [result, filterActive, searchFilter, format]);
 
       const formatCounts = (counts) => h('span', { className: C + '-diffstats', 'data-diff-stats': 'true' },
         h('span', { className: C + '-diffadd', title: t('dfAdded') }, '+' + counts.added),
@@ -286,7 +388,30 @@ export default {
           : htmlNode;
       }
 
-      return h('div', { className: C + '-diffview', 'data-json-tree-diff': 'true' },
+      const filterNote = filterActive && result.status === 'diff'
+        ? h('div', { className: C + '-diffnote', 'data-diff-filter-stats': 'true' },
+          filterStats && filterStats.total > 0 && filterStats.shown === 0
+            ? t('dfNoMatch')
+            : t('dfFiltered')
+              .split('{shown}').join(String(filterStats ? filterStats.shown : '…'))
+              .split('{total}').join(String(filterStats ? filterStats.total : '…')))
+        : null;
+      return h('div', {
+        className: C + '-diffview',
+        'data-json-tree-diff': 'true',
+        'data-diff-dragover': dragOver ? 'true' : 'false',
+        onDragOver: (event) => {
+          if (event && typeof event.preventDefault === 'function') event.preventDefault();
+          setDragOver(true);
+        },
+        onDragLeave: () => setDragOver(false),
+        onDrop: (event) => {
+          if (event && typeof event.preventDefault === 'function') event.preventDefault();
+          setDragOver(false);
+          const file = event && event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+          if (file) loadFile(file);
+        },
+      },
         h('div', { className: C + '-diffhead' },
           h('div', { className: C + '-difftop' },
             h('button', {
@@ -325,8 +450,39 @@ export default {
             other ? h('button', {
               type: 'button', className: C + '-diffclear', 'data-diff-clear': 'true',
               onClick: clearOther,
-            }, t('dfClear')) : null
+            }, t('dfClear')) : null,
+            h('button', {
+              type: 'button',
+              className: C + '-diffclear',
+              'data-diff-pick': 'true',
+              title: t('dfPickFile'),
+              onClick: () => {
+                if (fileInputRef.current && typeof fileInputRef.current.click === 'function') fileInputRef.current.click();
+              },
+            }, t('dfPickFile')),
+            h('input', {
+              type: 'file',
+              ref: fileInputRef,
+              className: C + '-difffile',
+              'data-diff-file': 'true',
+              accept: '.json,application/json,text/plain',
+              onChange: (event) => {
+                const input = event && event.target;
+                const file = input && input.files && input.files[0];
+                if (file) loadFile(file);
+                if (input) input.value = '';
+              },
+            }),
+            result.patch ? h('button', {
+              type: 'button',
+              className: C + '-diffclear',
+              'data-diff-copy-patch': 'true',
+              title: t('dfCopyPatch'),
+              onClick: () => { if (core.copy(result.patch)) setCopiedPatch(true); },
+            }, copiedPatch ? '✓ ' + t('dfCopied') : t('dfCopyPatch')) : null,
+            dragOver ? h('span', { className: C + '-diffnote' }, t('dfDropHint')) : null
           ),
+          fileError ? h('div', { className: C + '-diffnote', 'data-diff-file-error': 'true', style: { color: 'var(--dsw-alias-state-error-primary)' } }, fileError) : null,
           h('textarea', {
             className: C + '-difftextarea',
             'data-diff-input': 'true',
@@ -336,9 +492,20 @@ export default {
             value: other,
             onChange: (event) => changeOther(event.target.value),
             onBlur: () => { persist({ other }); },
+            onDragOver: (event) => {
+              if (event && typeof event.preventDefault === 'function') event.preventDefault();
+              setDragOver(true);
+            },
+            onDrop: (event) => {
+              if (event && typeof event.preventDefault === 'function') event.preventDefault();
+              setDragOver(false);
+              const file = event && event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+              if (file) loadFile(file);
+            },
           })
         ),
-        h('div', { className: C + '-diffbody' }, body)
+        filterNote,
+        h('div', { className: C + '-diffbody', ref: diffRootRef }, body)
       );
     }
 

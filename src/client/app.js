@@ -913,21 +913,21 @@ export function createApp() {
     const locateChosenSource = useCallback(() => {
     if (!tree || !chosen || text == null || typeof props.onLocateSource !== 'function') return false;
     let cache = sourceMapRef.current;
-    if (cache.text !== text) {
-      cache = { text, map: buildSourceMap(text) };
+    if (cache.text !== text || cache.jsonl !== isJsonl) {
+      cache = { text, jsonl: isJsonl, map: buildSourceMap(text, { jsonl: isJsonl }) };
       sourceMapRef.current = cache;
     }
     const offset = cache.map.get(chosenPath);
     if (offset == null) return false;
     const at = locate(text, offset);
     try {
-      props.onLocateSource(at.line, at.column);
+      props.onLocateSource(at.line, at.column, offset);
       return true;
     } catch (error) {
       reportHostError('locate-source callback failed', error);
       return false;
     }
-    }, [tree, chosen, chosenPath, text, props.onLocateSource]);
+    }, [tree, chosen, chosenPath, text, isJsonl, props.onLocateSource]);
 
     const [pluginsOpen, setPluginsOpen] = useState(false);
     const applyPluginFilter = useCallback((filter) => {
@@ -944,6 +944,9 @@ export function createApp() {
       matches: matchesSet,
       activeId: typeof filter.activeId === 'number' ? filter.activeId : null,
       emptyText: typeof filter.emptyText === 'string' ? filter.emptyText : '',
+      needle: typeof filter.needle === 'string' ? filter.needle : '',
+      caseSensitive: !!filter.caseSensitive,
+      useRegex: !!filter.useRegex,
       onReveal: typeof filter.onReveal === 'function' ? filter.onReveal : null,
     });
     setExpansion((previous) => resetFilterOverrides(previous));
@@ -1063,6 +1066,7 @@ export function createApp() {
     ? Object.assign({}, itemContext, {
       core: activeViewEntry.core,
       exit: () => setActiveViewId(null),
+      filter: pluginFilter,
     })
     : null;
     const pluginPanels = viewActive
@@ -1230,13 +1234,23 @@ export function createApp() {
       onClick: () => setPluginsOpen((value) => !value),
       }, t('plugins')))
     : null;
+    const viewSearchItems = viewActive
+      ? pluginUi.toolbar.filter((item) => item && item.id === 'search-box')
+      : [];
+    const viewSearchBar = viewSearchItems.length
+      ? h('div', { className: C + '-viewbar' },
+        viewSearchItems.map((item) => renderPluginAction(item, C + '-btn', itemContext)))
+      : null;
     return h('div', {
     className: C,
     'data-json-tree': 'true',
+    style: props.hidden ? { display: 'none' } : undefined,
     onKeyDown: (event) => {
       if (!event || event.defaultPrevented) return;
       const key = String(event.key || '').toLowerCase();
-      for (const item of (viewActive ? [] : pluginUi.keybindings)) {
+      for (const item of (viewActive
+        ? pluginUi.keybindings.filter((entry) => entry && entry.id === 'search-focus')
+        : pluginUi.keybindings)) {
       if (!item || String(item.key || '').toLowerCase() !== key) continue;
       if (!!item.ctrl !== !!(event.ctrlKey || event.metaKey)) continue;
       if (!!item.alt !== !!event.altKey) continue;
@@ -1254,7 +1268,7 @@ export function createApp() {
     },
     props.styleOwnedByParent ? null : h('style', null,
     pluginHost && pluginHost.styleText ? pluginHost.styleText : CSS),
-    pluginPanel, pluginFallbackBar, toolbar, pluginPanels, panel, crumbs);
+    pluginPanel, pluginFallbackBar, viewSearchBar, toolbar, pluginPanels, panel, crumbs);
   }
 
   function JsonTreeBodyStandalone(props) {
@@ -1307,7 +1321,10 @@ export function createApp() {
     else clearPluginError(owner);
     }, [pluginHost]);
     const [mode, setModeState] = useState(() => MODE_STORE.get(modeKey) || 'tree');
-    const [sourceLine, setSourceLine] = useState(undefined);
+    /* `line` is handed to the host editor once and then consumed (the host
+       reports that through onLineConsumed), while the exact offset stays
+       available for the source editor's own column refinement. */
+    const [sourceTarget, setSourceTarget] = useState(null);
     const setMode = useCallback((next) => {
     if (next !== 'tree') {
       const entry = pluginUi.modes.find((item) => item.id === next);
@@ -1319,7 +1336,7 @@ export function createApp() {
     useEffect(() => {
     const stored = MODE_STORE.get(modeKey);
     setModeState(typeof stored === 'string' && stored ? stored : 'tree');
-    setSourceLine(undefined);
+    setSourceTarget(null);
     }, [modeKey]);
     const activeModeEntry = mode !== 'tree'
     ? pluginUi.modes.find((entry) => entry.id === mode
@@ -1345,25 +1362,15 @@ export function createApp() {
     const effectiveMtime = hasSaved && saved.mtime !== undefined ? saved.mtime : props.mtimeMs;
     const sourceModeAvailable = pluginUi.modes.some((entry) => entry.id === 'source'
     && pluginViewModeAvailable(entry, hostReportError));
-    const onLocateSource = useCallback((line, column) => {
-    setSourceLine({ line, column });
+    const onLocateSource = useCallback((line, column, offset) => {
+    setSourceTarget({
+      line,
+      column,
+      offset: typeof offset === 'number' ? offset : undefined,
+    });
     if (sourceModeAvailable) setMode('source');
     }, [setMode, sourceModeAvailable]);
     const [pluginsOpen, setPluginsOpen] = useState(false);
-    const treeView = h(JsonTreeBodyCore, {
-    text: effectiveText,
-    path: props.path,
-    size: props.size,
-    scope: props.scope,
-    mtimeMs: effectiveMtime,
-    onReload: props.onReload,
-    onLocateSource: sourceModeAvailable ? onLocateSource : undefined,
-    hidePluginUi: true,
-    styleOwnedByParent: true,
-    t,
-    pluginHost,
-    pluginLiveRef: liveRef,
-    });
     /* The host's props.content only refreshes when the sidebar itself
      reloads; after an in-place save we keep the saved text here, so a
      remounted source editor (after switching to tree and back) must be
@@ -1375,25 +1382,47 @@ export function createApp() {
     text: effectiveText,
     mtimeMs: effectiveMtime,
     onSourceSaved,
-    line: sourceLine ? sourceLine.line : undefined,
-    onLineConsumed: () => setSourceLine(undefined),
-    clearSourceLine: () => setSourceLine(undefined),
+    line: sourceTarget ? sourceTarget.line : undefined,
+    offset: sourceTarget ? sourceTarget.offset : undefined,
+    onLineConsumed: () => setSourceTarget((current) => (
+      current && current.line !== undefined
+        ? { line: undefined, column: undefined, offset: current.offset }
+        : current
+    )),
+    clearSourceLine: () => setSourceTarget(null),
     exit: () => setMode('tree'),
     onError: hostReportError,
     onClearError: hostClearError,
     });
-    let modeContent = treeView;
+    /* Keep the tree mounted while another mode is shown. Unmounting it
+       discards its expansion/selection/scroll state, so returning from the
+       source editor used to collapse the whole tree. */
+    let sourceContent = null;
     if (activeModeEntry) {
     try {
       const rendered = typeof activeModeEntry.render === 'function'
       ? activeModeEntry.render(modeContextFor(activeModeEntry))
       : null;
-      if (rendered != null) modeContent = rendered;
+      if (rendered != null) sourceContent = rendered;
     } catch (error) {
       hostReportError(activeModeEntry.owner || 'page', error);
-      modeContent = treeView;
     }
     }
+    const treeView = h(JsonTreeBodyCore, {
+    text: effectiveText,
+    path: props.path,
+    size: props.size,
+    scope: props.scope,
+    mtimeMs: effectiveMtime,
+    onReload: props.onReload,
+    onLocateSource: sourceModeAvailable ? onLocateSource : undefined,
+    hidePluginUi: true,
+    styleOwnedByParent: true,
+    hidden: sourceContent != null,
+    t,
+    pluginHost,
+    pluginLiveRef: liveRef,
+    });
     return h('div', { className: C + '-root', 'data-json-tree-root': 'true' },
     h('style', null,
       pluginHost.styleText || CSS),
@@ -1441,7 +1470,8 @@ export function createApp() {
     pluginsOpen
       ? h(PluginManagerPanel, { t, errors: pluginHost.errors, onClose: () => setPluginsOpen(false) })
       : null,
-    modeContent);
+    treeView,
+    sourceContent);
   }
 
   /* ------------------------------------------------------------------ apply */

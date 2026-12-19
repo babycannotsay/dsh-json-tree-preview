@@ -66,24 +66,23 @@ function positionOfLineColumn(text, line, column) {
 }
 
 /* Best-effort source offset map (root path '' -> '$', children use the
-   same path grammar as nodePath). JSONC comments and trailing commas are
-   handled by jsonc-parser; for JSON5-only syntax its recovery tree still
-   contributes the prefix it could parse. */
-function buildSourceMap(text) {
+   same path grammar as nodePath). Strict JSON/JSONC uses jsonc-parser's
+   offsets. JSON5, JSONL and any input the recovery tree could not parse
+   use the small tolerant scanner below, so every node the viewer accepts
+   still has a source position. */
+const SOURCE_WHITESPACE = /\s/;
+const IDENTIFIER_ESCAPE = /\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})/g;
+
+function sourcePathForKey(path, key) {
+  const keyText = String(key);
+  return SAFE_KEY.test(keyText)
+    ? (path ? path + '.' + keyText : keyText)
+    : path + '[' + JSON.stringify(keyText) + ']';
+}
+
+function buildSourceMapFromTree(root) {
   const map = new Map();
-  let root;
-  try {
-    root = parseTree(text, [], JSONC_READ_OPTIONS);
-  } catch (error) {
-    return map;
-  }
   if (!root) return map;
-  const pathForKey = (path, key) => {
-    const keyText = String(key);
-    return SAFE_KEY.test(keyText)
-      ? (path ? path + '.' + keyText : keyText)
-      : path + '[' + JSON.stringify(keyText) + ']';
-  };
   const visit = (node, path, at) => {
     if (!node) return;
     map.set(path === '' ? '$' : path, at == null ? node.offset : at);
@@ -94,7 +93,7 @@ function buildSourceMap(text) {
         if (!pair || pair.length < 2) continue;
         const keyNode = pair[0];
         const key = keyNode && typeof keyNode.value === 'string' ? keyNode.value : '';
-        visit(pair[1], pathForKey(path, key), prop.offset);
+        visit(pair[1], sourcePathForKey(path, key), prop.offset);
       }
     } else if (node.type === 'array' && Array.isArray(node.children)) {
       for (let i = 0; i < node.children.length; i++) {
@@ -104,6 +103,215 @@ function buildSourceMap(text) {
   };
   visit(root, '');
   return map;
+}
+
+function skipSourceSpace(text, start) {
+  let i = start;
+  while (i < text.length) {
+    const ch = text[i];
+    if (SOURCE_WHITESPACE.test(ch)) { i++; continue; }
+    if (ch === '/' && text[i + 1] === '/') {
+      i += 2;
+      while (i < text.length && text[i] !== '\n' && text[i] !== '\r') i++;
+      continue;
+    }
+    if (ch === '/' && text[i + 1] === '*') {
+      const close = text.indexOf('*/', i + 2);
+      i = close < 0 ? text.length : close + 2;
+      continue;
+    }
+    break;
+  }
+  return i;
+}
+
+function readSourceString(text, start) {
+  const quote = text[start];
+  let i = start + 1;
+  let value = '';
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === quote) return { value, end: i + 1 };
+    if (ch !== '\\') { value += ch; i++; continue; }
+    const next = text[i + 1];
+    if (next === undefined) { i++; break; }
+    if (next === '\r' || next === '\n' || next === '\u2028' || next === '\u2029') {
+      i += next === '\r' && text[i + 2] === '\n' ? 3 : 2;
+      continue;
+    }
+    if (next === 'b') { value += '\b'; i += 2; continue; }
+    if (next === 'f') { value += '\f'; i += 2; continue; }
+    if (next === 'n') { value += '\n'; i += 2; continue; }
+    if (next === 'r') { value += '\r'; i += 2; continue; }
+    if (next === 't') { value += '\t'; i += 2; continue; }
+    if (next === 'v') { value += '\v'; i += 2; continue; }
+    if (next === '0') {
+      value += text[i + 2] >= '0' && text[i + 2] <= '9' ? '0' : '\0';
+      i += 2;
+      continue;
+    }
+    if (next === 'x') {
+      const hex = text.slice(i + 2, i + 4);
+      if (/^[0-9a-fA-F]{2}$/.test(hex)) {
+        value += String.fromCharCode(parseInt(hex, 16));
+        i += 4;
+      } else { value += 'x'; i += 2; }
+      continue;
+    }
+    if (next === 'u') {
+      if (text[i + 2] === '{') {
+        const close = text.indexOf('}', i + 3);
+        const hex = close >= 0 ? text.slice(i + 3, close) : '';
+        const code = /^[0-9a-fA-F]+$/.test(hex) ? parseInt(hex, 16) : NaN;
+        if (Number.isFinite(code) && code >= 0 && code <= 0x10FFFF) {
+          value += String.fromCodePoint(code);
+          i = close + 1;
+        } else { value += 'u'; i += 2; }
+        continue;
+      }
+      const hex = text.slice(i + 2, i + 6);
+      if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+        value += String.fromCharCode(parseInt(hex, 16));
+        i += 6;
+      } else { value += 'u'; i += 2; }
+      continue;
+    }
+    value += next;
+    i += 2;
+  }
+  return { value, end: i };
+}
+
+function readSourceKey(text, start) {
+  if (text[start] === '"' || text[start] === "'") return readSourceString(text, start);
+  let i = start;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === ':' || SOURCE_WHITESPACE.test(ch)) break;
+    if (ch === '/' && (text[i + 1] === '/' || text[i + 1] === '*')) break;
+    if (ch === '\\' && text[i + 1] === 'u') {
+      if (text[i + 2] === '{') {
+        const close = text.indexOf('}', i + 3);
+        i = close < 0 ? text.length : close + 1;
+      } else {
+        i += 6;
+      }
+      continue;
+    }
+    i++;
+  }
+  const raw = text.slice(start, i);
+  const value = raw.indexOf('\\') < 0 ? raw : raw.replace(IDENTIFIER_ESCAPE, (match, braced, four) => {
+    const code = parseInt(braced || four, 16);
+    if (!Number.isFinite(code) || code < 0 || code > 0x10FFFF) return match;
+    return String.fromCodePoint(code);
+  });
+  return { value, end: i };
+}
+
+function skipSourceToken(text, start) {
+  let i = start;
+  while (i < text.length) {
+    const ch = text[i];
+    if (SOURCE_WHITESPACE.test(ch) || ch === ',' || ch === ']' || ch === '}') break;
+    if (ch === '/' && (text[i + 1] === '/' || text[i + 1] === '*')) break;
+    i++;
+  }
+  return i > start ? i : Math.min(text.length, start + 1);
+}
+
+function scanSourceValue(text, start, map, path, anchor, base) {
+  const at = skipSourceSpace(text, start);
+  const ch = text[at];
+  if (anchor == null) map.set(path === '' ? '$' : path, base + at);
+  if (ch === '{') {
+    let i = at + 1;
+    while (i < text.length) {
+      i = skipSourceSpace(text, i);
+      if (i >= text.length) return i;
+      if (text[i] === '}') return i + 1;
+      const keyStart = i;
+      const key = readSourceKey(text, i);
+      if (key.end === keyStart) { i++; continue; }
+      i = skipSourceSpace(text, key.end);
+      if (text[i] === ':') i++;
+      i = skipSourceSpace(text, i);
+      const childPath = sourcePathForKey(path, key.value);
+      map.set(childPath, base + keyStart);
+      i = scanSourceValue(text, i, map, childPath, keyStart, base);
+      i = skipSourceSpace(text, i);
+      if (text[i] === ',') { i++; continue; }
+      if (text[i] === '}') return i + 1;
+      if (i >= text.length) return i;
+      i++;
+    }
+    return i;
+  }
+  if (ch === '[') {
+    let i = at + 1;
+    let index = 0;
+    while (i < text.length) {
+      i = skipSourceSpace(text, i);
+      if (i >= text.length) return i;
+      if (text[i] === ']') return i + 1;
+      const childPath = path + '[' + index + ']';
+      map.set(childPath, base + i);
+      i = scanSourceValue(text, i, map, childPath, i, base);
+      index++;
+      i = skipSourceSpace(text, i);
+      if (text[i] === ',') { i++; continue; }
+      if (text[i] === ']') return i + 1;
+      if (i >= text.length) return i;
+      i++;
+    }
+    return i;
+  }
+  if (ch === '"' || ch === "'") return readSourceString(text, at).end;
+  if (at >= text.length) return at;
+  return skipSourceToken(text, at);
+}
+
+function scanSourceMap(text) {
+  const map = new Map();
+  const at = skipSourceSpace(text, 0);
+  map.set('$', at);
+  scanSourceValue(text, at, map, '', null, 0);
+  return map;
+}
+
+function scanJsonlSourceMap(text) {
+  const map = new Map();
+  map.set('$', 0);
+  let index = 0;
+  let record = 0;
+  while (index <= text.length) {
+    let end = text.indexOf('\n', index);
+    if (end < 0) end = text.length;
+    let contentEnd = end;
+    if (contentEnd > index && text[contentEnd - 1] === '\r') contentEnd--;
+    const lineText = text.slice(index, contentEnd);
+    if (lineText.trim()) {
+      const recordPath = '[' + record + ']';
+      const at = skipSourceSpace(lineText, 0);
+      map.set(recordPath, index + at);
+      scanSourceValue(lineText, at, map, recordPath, at, index);
+      record++;
+    }
+    if (end >= text.length) break;
+    index = end + 1;
+  }
+  return map;
+}
+
+function buildSourceMap(text, options) {
+  const source = typeof text === 'string' ? text : '';
+  if (options && options.jsonl) return scanJsonlSourceMap(source);
+  try {
+    const errors = [];
+    const root = parseTree(source, errors, JSONC_READ_OPTIONS);
+    if (root && errors.length === 0) return buildSourceMapFromTree(root);
+  } catch (error) { /* fall through to the tolerant scanner */ }
+  return scanSourceMap(source);
 }
 
 function parseDocument(text, tolerant) {

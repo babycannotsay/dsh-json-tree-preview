@@ -42,6 +42,7 @@
     "src/client/*.js",
     "src/tree-model.js",
     "src/table-model.js",
+    "src/schema-model.js",
     "src/key-summary-model.js",
     "src/key-summary-templates.js",
     "src/expansion-state.js",

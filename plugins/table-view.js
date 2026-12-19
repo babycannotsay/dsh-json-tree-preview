@@ -122,6 +122,7 @@ export default {
       if (state.pinEdge) classes.push(C + '-pin-edge');
       if (state.dragging) classes.push(C + '-th-dragging');
       if (state.drop) classes.push(C + '-th-drop-' + state.drop);
+      if (state.resizing) classes.push(C + '-th-resizing');
       return h('th', {
         key: id,
         ref: (el) => handlers.setRef(id, el),
@@ -129,7 +130,11 @@ export default {
         scope: 'col',
         'data-col-id': id,
         'aria-sort': active ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none',
-        style: state.offset == null ? undefined : { left: state.offset + 'px' },
+        style: (state.offset == null && state.width == null) ? undefined : Object.assign(
+          {},
+          state.offset == null ? null : { left: state.offset + 'px' },
+          state.width == null ? null : { width: state.width + 'px', minWidth: state.width + 'px', maxWidth: state.width + 'px' },
+        ),
       }, h('div', { className: C + '-th-inner' },
         h('button', {
           type: 'button',
@@ -158,7 +163,22 @@ export default {
             draggable: false,
             onPointerDown: (event) => handlers.dragStart(event, id),
             onKeyDown: (event) => handlers.moveKey(event, id),
-          }, '⋮⋮'))));
+          }, '⋮⋮')),
+        h('span', {
+          role: 'separator',
+          className: C + '-th-resize',
+          'data-col-resize': id,
+          'aria-orientation': 'vertical',
+          'aria-label': t('tableResizeColumn') + ': ' + column.label,
+          title: t('tableResizeColumn'),
+          tabIndex: 0,
+          onPointerDown: (event) => handlers.resizeStart(event, id),
+          onDoubleClick: (event) => {
+            if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+            handlers.resizeReset(id);
+          },
+          onKeyDown: (event) => handlers.resizeKey(event, id),
+        })));
     }
 
     function highlightJson(pretty) {
@@ -217,7 +237,7 @@ export default {
     }
 
     function TableView(props) {
-      const { tree, node, t, onBack, onReveal, onOpenChild, nested } = props;
+      const { tree, node, t, onBack, onReveal, onOpenChild, nested, filterMatches } = props;
       const info = useMemo(() => buildTableModel(tree, node), [tree, node]);
       const columnIds = useMemo(() => info.columns.map((column) => column.id), [info]);
       const columnById = useMemo(() => {
@@ -235,8 +255,11 @@ export default {
       const [dragId, setDragId] = useState(null);
       const [dropHint, setDropHint] = useState(null);
       const [widths, setWidths] = useState(() => ({ index: 44, columns: {} }));
+      const [customWidths, setCustomWidths] = useState(() => ({}));
+      const [resizingId, setResizingId] = useState(null);
       const headRefs = useRef(new Map());
       const dragRef = useRef(null);
+      const resizeRef = useRef(null);
       const tableWrapRef = useRef(null);
       const orderRef = useRef(columnIds);
       const pinnedRef = useRef(pinned);
@@ -264,7 +287,10 @@ export default {
         setPinned(new Set());
         setDragId(null);
         setDropHint(null);
+        setCustomWidths({});
+        setResizingId(null);
         dragRef.current = null;
+        resizeRef.current = null;
       }, [node.id]);
 
       useEffect(() => {
@@ -316,6 +342,50 @@ export default {
         setOrder(next.order);
         setPinned(next.pinned);
       };
+      const resizeColumnStart = (event, id) => {
+        if (event && event.button != null && event.button !== 0) return;
+        if (event && typeof event.preventDefault === 'function') event.preventDefault();
+        if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+        let startWidth = widths.columns[id];
+        if ((!startWidth || customWidths[id] == null) && typeof headRefs.current.get === 'function') {
+          const el = headRefs.current.get(id);
+          if (el && typeof el.getBoundingClientRect === 'function') {
+            const rect = el.getBoundingClientRect();
+            if (rect && rect.width > 0) startWidth = rect.width;
+          }
+        }
+        if (!startWidth) startWidth = 120;
+        resizeRef.current = {
+          id,
+          startX: event && Number.isFinite(Number(event.clientX)) ? Number(event.clientX) : 0,
+          startWidth,
+        };
+        dragRef.current = null;
+        setDragId(null);
+        setDropHint(null);
+        setResizingId(id);
+      };
+      const resizeColumnReset = (id) => {
+        setCustomWidths((previous) => {
+          if (!(id in previous)) return previous;
+          const next = Object.assign({}, previous);
+          delete next[id];
+          return next;
+        });
+      };
+      const resizeColumnByKey = (event, id) => {
+        if (!event || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        if (typeof event.stopPropagation === 'function') event.stopPropagation();
+        const step = event.key === 'ArrowLeft' ? -16 : 16;
+        const current = (customWidths[id] != null ? customWidths[id] : widths.columns[id]) || 120;
+        const width = Math.max(56, Math.min(900, Math.round(current + step)));
+        setCustomWidths((previous) => Object.assign({}, previous, { [id]: width }));
+        setWidths((previous) => ({
+          index: previous.index,
+          columns: Object.assign({}, previous.columns, { [id]: width }),
+        }));
+      };
       const startColumnDrag = (event, id) => {
         if (event && event.button != null && event.button !== 0) return;
         if (event && typeof event.preventDefault === 'function') event.preventDefault();
@@ -335,11 +405,68 @@ export default {
         if (el) headRefs.current.set(id, el);
         else headRefs.current.delete(id);
       };
+      const filteredRowIds = useMemo(() => {
+        if (!(filterMatches instanceof Set)) return null;
+        if (filterMatches.has(node.id)) return null;
+        const allowed = new Set();
+        for (const id of filterMatches) {
+          let current = tree.nodes[id];
+          let guard = 0;
+          while (current && current.parentId !== node.id && guard < 10000) {
+            const parent = current.parentId >= 0 ? tree.nodes[current.parentId] : null;
+            if (!parent) {
+              current = null;
+              break;
+            }
+            current = parent;
+            guard++;
+          }
+          if (current && current.parentId === node.id) allowed.add(current.id);
+        }
+        return allowed;
+      }, [filterMatches, tree, node.id]);
+      const rowSource = useMemo(
+        () => (filteredRowIds ? info.rows.filter((row) => filteredRowIds.has(row.id)) : info.rows),
+        [filteredRowIds, info],
+      );
       const sortedRows = useMemo(
-        () => sortTableRows(info.rows, sort.key, sort.dir),
-        [info, sort],
+        () => sortTableRows(rowSource, sort.key, sort.dir),
+        [rowSource, sort],
       );
       const visible = sortedRows.slice(0, limit);
+
+      useEffect(() => {
+        if (!resizingId) return undefined;
+        const onMove = (event) => {
+          const resize = resizeRef.current;
+          if (!resize) return;
+          const delta = (Number.isFinite(Number(event.clientX)) ? Number(event.clientX) : resize.startX) - resize.startX;
+          const width = Math.max(56, Math.min(900, Math.round(resize.startWidth + delta)));
+          setCustomWidths((previous) => (previous[resize.id] === width
+            ? previous
+            : Object.assign({}, previous, { [resize.id]: width })));
+          setWidths((previous) => {
+            if (previous.columns[resize.id] === width) return previous;
+            return {
+              index: previous.index,
+              columns: Object.assign({}, previous.columns, { [resize.id]: width }),
+            };
+          });
+        };
+        const stop = () => {
+          resizeRef.current = null;
+          setResizingId(null);
+        };
+        if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined;
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', stop);
+        window.addEventListener('pointercancel', stop);
+        return () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', stop);
+          window.removeEventListener('pointercancel', stop);
+        };
+      }, [resizingId]);
 
       useEffect(() => {
         if (!dragId) return undefined;
@@ -405,15 +532,20 @@ export default {
 
       useLayoutEffect(() => {
         const measure = () => {
-          const next = { index: 44, columns: {} };
+          const next = { index: customWidths['#'] || 44, columns: {} };
           const indexEl = headRefs.current.get('#');
-          if (indexEl) {
+          if (customWidths['#'] == null && indexEl) {
             const width = indexEl.getBoundingClientRect().width;
             if (width > 0) next.index = width;
           }
-          let measured = 0;
+          let measured = customWidths['#'] != null ? 1 : 0;
           for (let i = 0; i < effectiveOrder.length; i++) {
             const id = effectiveOrder[i];
+            if (typeof customWidths[id] === 'number') {
+              next.columns[id] = customWidths[id];
+              measured++;
+              continue;
+            }
             const el = headRefs.current.get(id);
             if (!el) continue;
             const width = el.getBoundingClientRect().width;
@@ -439,7 +571,7 @@ export default {
             window.removeEventListener('resize', measure);
           }
         };
-      }, [info, effectiveOrder, pinned]);
+      }, [info, effectiveOrder, pinned, customWidths]);
 
       const pinnedIds = [];
       for (let i = 0; i < effectiveOrder.length; i++) {
@@ -459,6 +591,9 @@ export default {
         togglePin,
         dragStart: startColumnDrag,
         moveKey: moveColumnByKey,
+        resizeStart: resizeColumnStart,
+        resizeReset: resizeColumnReset,
+        resizeKey: resizeColumnByKey,
       };
       const head = h('div', { className: C + '-table-head' },
         h('button', {
@@ -475,7 +610,21 @@ export default {
           ref: (el) => setHeadRef('#', el),
           className: C + '-th ' + C + '-th-idx' + (lastPinnedId === null ? ' ' + C + '-pin-edge' : ''),
           scope: 'col',
-        }, '#'),
+        }, '#', h('span', {
+          role: 'separator',
+          className: C + '-th-resize',
+          'data-col-resize': '#',
+          'aria-orientation': 'vertical',
+          'aria-label': t('tableResizeColumn'),
+          title: t('tableResizeColumn'),
+          tabIndex: 0,
+          onPointerDown: (event) => handlers.resizeStart(event, '#'),
+          onDoubleClick: (event) => {
+            if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+            handlers.resizeReset('#');
+          },
+          onKeyDown: (event) => handlers.resizeKey(event, '#'),
+        })),
         ...displayColumns.map((column) => tableHeadButton(
           column,
           sort,
@@ -486,6 +635,8 @@ export default {
             dragging: dragId === column.id,
             drop: dropHint && dropHint.targetId === column.id
               ? (dropHint.before ? 'before' : 'after') : null,
+            resizing: resizingId === column.id,
+            width: customWidths[column.id] == null ? null : customWidths[column.id],
           },
           t,
           handlers,
@@ -515,7 +666,14 @@ export default {
           const cellClass = C + '-td'
             + (cellPinned ? ' ' + C + '-td-pin' : '')
             + (column.id === lastPinnedId ? ' ' + C + '-pin-edge' : '');
-          const cellStyle = cellPinned ? { left: offsets.get(column.id) + 'px' } : undefined;
+          const customWidth = customWidths[column.id];
+          const cellStyle = (cellPinned || customWidth != null)
+            ? Object.assign(
+              {},
+              cellPinned ? { left: offsets.get(column.id) + 'px' } : null,
+              customWidth == null ? null : { width: customWidth + 'px', minWidth: customWidth + 'px', maxWidth: customWidth + 'px' },
+            )
+            : undefined;
           if (!cell) {
             return h('td', { key: column.id, className: cellClass, style: cellStyle },
               h('span', { className: C + '-table-empty' }, '—'));
@@ -560,12 +718,17 @@ export default {
           }, tableCellText(cell)));
         }),
       ]));
+      if (!bodyRows.length && filteredRowIds) {
+        bodyRows.push(h('tr', { key: '__no_match', className: C + '-tr ' + C + '-table-nomatch' },
+          h('td', { className: C + '-td', colSpan: displayColumns.length + 1, 'data-table-no-match': 'true' },
+            t('noMatch'))));
+      }
       const table = h('div', { className: C + '-table-wrap', ref: tableWrapRef },
         h('table', { className: C + '-table' },
           h('thead', null, headRow),
           h('tbody', null, bodyRows)));
       const foot = h('div', { className: C + '-table-foot' },
-        h('span', null, visible.length + ' / ' + info.rows.length + ' ' + t('tableRows')),
+        h('span', null, visible.length + ' / ' + (filteredRowIds ? rowSource.length + ' / ' : '') + info.rows.length + ' ' + t('tableRows')),
         info.truncated
           ? h('span', { className: C + '-table-truncated', title: t('tableColumnsTruncated') }, t('tableColumnsTruncated'))
           : null,
@@ -652,7 +815,8 @@ export default {
     }
 
     function TableViewMode(props) {
-      const { tree, core, t, onExit } = props;
+      const { tree, core, t, onExit, filter } = props;
+      const filterMatches = filter && filter.matches instanceof Set ? filter.matches : null;
       const [rootId] = useState(() => {
         const candidate = pluginTableCandidate(core);
         return candidate ? candidate.id : -1;
@@ -685,6 +849,7 @@ export default {
           tree,
           node,
           t,
+          filterMatches,
           nested: index > 0,
           onBack: () => {
             if (index === 0) onExit();
@@ -730,6 +895,11 @@ export default {
 .${C}-th-pin .${C}-th-pin-btn{color:var(--dsw-alias-brand-primary);opacity:1}
 .${C}-th-grip{cursor:grab;touch-action:none;letter-spacing:-1px}
 .${C}-th-grip:active{cursor:grabbing}
+.${C}-th-resize{position:absolute;top:0;right:-3px;bottom:0;width:7px;cursor:col-resize;touch-action:none;z-index:4}
+.${C}-th-resize::after{content:'';position:absolute;top:5px;bottom:5px;left:3px;width:1px;background:transparent;transition:background-color .12s ease}
+.${C}-th:hover .${C}-th-resize::after,.${C}-th-resize:hover::after,.${C}-th-resizing .${C}-th-resize::after{background:var(--dsw-alias-brand-primary)}
+.${C}-th-resizing{cursor:col-resize;user-select:none}
+.${C}-table-nomatch .${C}-td{text-align:center;color:var(--dsw-alias-label-tertiary);padding:18px 10px}
 .${C}-th-dragging{opacity:.45}
 .${C}-th-drop-before::before,.${C}-th-drop-after::before{content:'';position:absolute;top:2px;bottom:2px;width:2px;z-index:5;background:var(--dsw-alias-brand-primary);pointer-events:none}
 .${C}-th-drop-before::before{left:-1px}
@@ -787,6 +957,7 @@ export default {
           core,
           t: context.t,
           onExit: context.exit,
+          filter: context.filter,
         }),
       });
 

@@ -86,6 +86,8 @@ body[data-ds-dark-theme] .${C}{--jt-key:#e06c75;--jt-str:#98c379;--jt-num:#d19a6
 .${C}-plugin-tag{flex:none;padding:1px 5px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;color:var(--dsw-alias-label-tertiary);font-size:9.5px;line-height:1.25}
 .${C}-plugin-empty{color:var(--dsw-alias-label-tertiary);font-size:10.5px}
 .${C}-pluginbar{flex:none;display:flex;align-items:center;justify-content:flex-end;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.${C}-viewbar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.${C}-viewbar .${C}-search{flex:1 1 auto;max-width:none}
 .${C}-plugin-slot{display:inline-flex;align-items:center}
 .${C}-rowact{flex:none;align-self:flex-start;margin-top:1px;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-left:2px;padding:0 4px;border:0;border-radius:4px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:10.5px;line-height:1;cursor:pointer;opacity:.55;transition:opacity .12s ease,background-color .12s ease,color .12s ease}
 .${C}-row:hover .${C}-rowact,.${C}-row:focus-within .${C}-rowact{opacity:1}

@@ -499,6 +499,9 @@ export function createViewSession({
       matches,
       activeId: typeof filter.activeId === 'number' ? filter.activeId : null,
       emptyText: typeof filter.emptyText === 'string' ? filter.emptyText : '',
+      needle: typeof filter.needle === 'string' ? filter.needle : '',
+      caseSensitive: !!filter.caseSensitive,
+      useRegex: !!filter.useRegex,
       onReveal: typeof filter.onReveal === 'function' ? filter.onReveal : null,
     };
   };
@@ -537,7 +540,18 @@ export function createViewSession({
         try { entry.filter.onReveal(id); } catch (error) { reportError(entry.owner, error); }
       }
     };
-    current.setFilter({ matches, activeId, emptyText, onReveal });
+    let needle = '';
+    let caseSensitive = false;
+    let useRegex = false;
+    for (let i = entries.length - 1; i >= 0; i--) {
+      if (entries[i].filter.needle) {
+        needle = entries[i].filter.needle;
+        caseSensitive = !!entries[i].filter.caseSensitive;
+        useRegex = !!entries[i].filter.useRegex;
+        break;
+      }
+    }
+    current.setFilter({ matches, activeId, emptyText, needle, caseSensitive, useRegex, onReveal });
   };
 
   const deactivateEntry = (entry, activation) => {

@@ -14,9 +14,10 @@ import query from '../../plugins/query.js';
 import exportPlugin from '../../plugins/export.js';
 import strings from '../../plugins/strings.js';
 import diff from '../../plugins/diff.js';
+import schema from '../../plugins/schema.js';
 
 export const BUNDLED_PLUGINS = Object.freeze([
   tableView, search, copyValue, copyPath, locateSource, sourceEditor,
   shortcuts, expandControls, sortKeys, rainbowBrackets, keySummary,
-  query, exportPlugin, strings, diff,
+  query, exportPlugin, strings, diff, schema,
 ]);

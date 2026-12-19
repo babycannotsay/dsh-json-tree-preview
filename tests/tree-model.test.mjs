@@ -60,6 +60,36 @@ test('buildSourceMap handles JSONC offsets and path grammar', () => {
   assert.equal(map.get('plain'), text.indexOf('"plain"'));
 });
 
+test('buildSourceMap tolerates JSON5 syntax that jsonc-parser cannot recover', () => {
+  const text = "{\n  // lead\n  unquoted: 'a\\n b',\n  nested: { done: true, },\n  'quoted key': [10, {\"x-y\": null,}],\n}";
+  const map = buildSourceMap(text);
+  assert.equal(map.get('$'), 0);
+  assert.equal(map.get('unquoted'), text.indexOf('unquoted'));
+  assert.equal(map.get('nested'), text.indexOf('nested'));
+  assert.equal(map.get('nested.done'), text.indexOf('done'));
+  assert.equal(map.get('["quoted key"]'), text.indexOf("'quoted key'"));
+  assert.equal(map.get('["quoted key"][0]'), text.indexOf('10'));
+  assert.equal(map.get('["quoted key"][1]["x-y"]'), text.indexOf('"x-y"'));
+  // every JSON5 value has a position, and paths match nodePath grammar
+  assert.equal(map.size, 8);
+});
+
+test('buildSourceMap maps escaped keys, BOM and JSONL record lines', () => {
+  const bom = '\uFEFF{"\\u0061": 1}';
+  const bomMap = buildSourceMap(bom);
+  assert.equal(bomMap.get('$'), 1);
+  assert.equal(bomMap.get('a'), bom.indexOf('"\\u0061"'));
+
+  const jsonl = '{"a":1}\r\n\n[10, {"b": 2}]\r\n';
+  const map = buildSourceMap(jsonl, { jsonl: true });
+  assert.equal(map.get('$'), 0);
+  assert.equal(map.get('[0]'), 0);
+  assert.equal(map.get('[0].a'), jsonl.indexOf('"a"'));
+  assert.equal(map.get('[1]'), jsonl.indexOf('[10'));
+  assert.equal(map.get('[1][0]'), jsonl.indexOf('10'));
+  assert.equal(map.get('[1][1].b'), jsonl.indexOf('"b"'));
+});
+
 test('path lookup is cached per tree and supports JSON path syntax', () => {
   const tree = treeOf({ 'a b': [{ c: 1 }], plain: { x: true } });
   assert.ok(findNodeByPath(tree, '["a b"][0].c') >= 0);

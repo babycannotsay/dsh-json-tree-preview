@@ -122,11 +122,53 @@ export default {
       return { ok: true, reason: '' };
     }
 
+    /* The host editor owns its CodeMirror document and only lands on a line
+       start. Read the live view from the editor DOM (the same root the host's
+       own findFromDOM helper uses) so an exact JSON node offset can be
+       selected and scrolled to, including columns on wrapped lines. This is
+       feature-detected; an unknown host version falls back to the line
+       landing the host already performed. */
+    function findHostEditorView(host) {
+      if (!host || typeof host.querySelector !== 'function') return null;
+      const candidates = [host.querySelector('.cm-content'), host.querySelector('.cm-editor')];
+      for (let i = 0; i < candidates.length; i++) {
+        const el = candidates[i];
+        if (!el) continue;
+        const tile = el.cmTile;
+        const view = tile && tile.root && tile.root.view;
+        if (view && view.state && view.state.doc && typeof view.dispatch === 'function') return view;
+        const contentView = el.cmView;
+        const legacy = contentView && ((contentView.rootView && contentView.rootView.view) || contentView.view);
+        if (legacy && legacy.state && legacy.state.doc && typeof legacy.dispatch === 'function') return legacy;
+      }
+      return null;
+    }
+
+    function refineEditorSelection(host, offset) {
+      const view = findHostEditorView(host);
+      if (!view) return false;
+      const target = Math.max(0, Math.min(view.state.doc.length, Math.floor(offset)));
+      try {
+        view.dispatch({ selection: { anchor: target } });
+        if (typeof view.focus === 'function') view.focus();
+        if (typeof view.lineBlockAt === 'function' && view.scrollDOM) {
+          const block = view.lineBlockAt(target);
+          if (block && typeof block.top === 'number') {
+            view.scrollDOM.scrollTop = Math.max(0, block.top - 8);
+          }
+        }
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+
     function SourceEditorPane(props) {
       const t = props.t;
       const ctx = props.ctx;
       const [state, setState] = useState({ status: 'loading' });
       const lastSaveState = useRef(null);
+      const hostRef = useRef(null);
       useEffect(() => {
         let cancelled = false;
         const capabilities = editorCapabilities();
@@ -147,6 +189,30 @@ export default {
           try { props.onToolbarState(null); } catch (error) { /* ignore */ }
         }
       }, []);
+      useEffect(() => {
+        if (state.status !== 'ready' || typeof props.offset !== 'number' || !Number.isFinite(props.offset)) return undefined;
+        const host = hostRef.current;
+        if (!host) return undefined;
+        const raf = typeof requestAnimationFrame === 'function'
+          ? requestAnimationFrame
+          : (fn) => setTimeout(fn, 16);
+        const cancel = typeof cancelAnimationFrame === 'function'
+          ? cancelAnimationFrame
+          : (id) => clearTimeout(id);
+        let cancelled = false;
+        let frame = 0;
+        const apply = () => {
+          if (!cancelled) refineEditorSelection(host, props.offset);
+        };
+        apply();
+        /* The host's own line landing scrolls inside two animation frames;
+           re-apply after it so the exact position wins. */
+        frame = raf(() => { frame = raf(() => { frame = raf(apply); }); });
+        return () => {
+          cancelled = true;
+          cancel(frame);
+        };
+      }, [state.status, props.offset, props.path]);
       if (state.status === 'loading') {
         return h('div', { className: C + '-editor-state' }, h('div', null, t('loadingEditor')));
       }
@@ -180,7 +246,7 @@ export default {
         },
       });
       delete editorProps.t;
-      return h('div', { className: C + '-source' }, h(Editor, editorProps));
+      return h('div', { className: C + '-source', ref: hostRef }, h(Editor, editorProps));
     }
 
       function featureCss(prefix) {
@@ -206,6 +272,7 @@ export default {
           content: context.text,
           mtimeMs: context.mtimeMs,
           line: context.line,
+          offset: context.offset,
           onLineConsumed: context.onLineConsumed,
         })),
       });

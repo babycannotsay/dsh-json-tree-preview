@@ -238,6 +238,40 @@ test('switches between the tree and the source editor mode', async () => {
   }
 });
 
+test('keeps expanded branches and selection when returning from source mode', async () => {
+  globalThis.__dshJsonTreeEditorExports__ = {
+    TextEditor: (props) => React.createElement('pre', { 'data-testid': 'mock-editor' }, props.content),
+  };
+  try {
+    mount({ alpha: { beta: 1 }, gamma: 2, delta: { epsilon: 3 } });
+    let tree = await screen.findByRole('tree');
+    const alphaRow = within(tree).getByText('"alpha"').closest('[role="treeitem"]');
+    const deltaRowBefore = within(tree).getByText('"delta"').closest('[role="treeitem"]');
+    const deltaExpandedBefore = deltaRowBefore.getAttribute('aria-expanded');
+    assert.equal(alphaRow.getAttribute('aria-expanded'), 'true');
+    fireEvent.click(alphaRow);
+    await waitFor(() => assert.equal(Boolean(within(screen.getByRole('tree')).queryByText('"beta"')), false));
+    fireEvent.click(alphaRow);
+    const betaLabel = await waitFor(() => within(screen.getByRole('tree')).getByText('"beta"'));
+    fireEvent.click(betaLabel);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Source' }));
+    await waitFor(() => assert.equal(Boolean(screen.queryByTestId('mock-editor')), true));
+    fireEvent.click(screen.getByRole('button', { name: 'Tree' }));
+
+    tree = await screen.findByRole('tree');
+    assert.ok(within(tree).getByText('"beta"'), 'expanded branch should still be open after returning');
+    assert.equal(Boolean(within(tree).getByText('"delta"')), true, 'collapsed branch row should still be present');
+    const deltaRowAfter = within(tree).getByText('"delta"').closest('[role="treeitem"]');
+    assert.equal(deltaRowAfter.getAttribute('aria-expanded'), deltaExpandedBefore, 'delta expansion state should be unchanged');
+    const selected = tree.querySelector('[data-rid][data-selected="true"]');
+    assert.ok(selected, 'previous selection should be preserved');
+    assert.match(selected.textContent, /"beta"/);
+  } finally {
+    delete globalThis.__dshJsonTreeEditorExports__;
+  }
+});
+
 test('key info panel and rule sections start collapsed, show JSON and reveal a hit', async () => {
   const { container } = mount({ user: { name: 'Ann', id: 7 }, items: [{ price: 10 }, { price: 20 }], secret: 'hidden' });
   await screen.findByRole('tree');
