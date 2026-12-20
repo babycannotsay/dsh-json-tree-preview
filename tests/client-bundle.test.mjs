@@ -104,6 +104,7 @@ test('generated client bundle boots through the host module loader', () => {
 
   assert.equal(fileViewers.length, 1);
   assert.equal(fileViewers[0].id, 'json-tree-kit/json');
+  assert.equal(fileViewers[0].fetchStrategy, 'fsRead');
   assert.equal(typeof fileViewers[0].component, 'function');
   assert.equal(tabs.length, 1);
   assert.equal(tabs[0].id, 'json-tree-kit/json:paste');

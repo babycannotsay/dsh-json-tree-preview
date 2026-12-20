@@ -43,6 +43,8 @@ test('adapter wires json-tree-kit into DSH services', () => {
     'app.JsonTreeBody',
     'app.SidebarJsonViewer',
     'app.JsonPasteTab',
+    'largeFile',
+    'sidebar/api/fs.readPage',
   ]) {
     assert.ok(src.includes(token), 'adapter wiring missing: ' + token);
   }
@@ -73,6 +75,8 @@ test('built bundle contains the adapter and the standalone viewer', () => {
     '--jt-bg-base',
     '__dshJsonTreeEditorExports__',
     'sidebar/api/fs.read',
+    'sidebar/api/fs.readPage',
+    'data-json-tree-file-loading',
   ]) {
     assert.ok(bundle.includes(token), 'bundle missing: ' + token);
   }

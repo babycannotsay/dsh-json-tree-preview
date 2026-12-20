@@ -53,7 +53,7 @@ npm install -g dsh-json-tree-preview      # 或在 DSH 插件管理器中安装
 
 客户端模块会在运行时向以下预览扩展点注册：
 
-- `dsh-better-sidebar` — `ctx.betterSidebar.registerFileViewer({ exts: EXTENSIONS, priority: 50, fetchStrategy: 'fsRead' })`（`EXTENSIONS` 为 `['json','jsonc','json5','jsonl','ndjson']`），用于在右侧边栏文件预览中渲染树形视图；当该服务还提供 `registerTab` 时，会注册**JSON 粘贴**自定义侧边栏页签，用于不打开文件直接查看粘贴的 JSON。
+- `dsh-better-sidebar` — `ctx.betterSidebar.registerFileViewer({ exts: EXTENSIONS, priority: 50, fetchStrategy: 'fsRead' })`（`EXTENSIONS` 为 `['json','jsonc','json5','jsonl','ndjson']`），用于在右侧边栏文件预览中渲染树形视图。未超过可编辑上限的文件仍以 `content` 传入；更大或被标记为 `largeFile` 的文件（超过 5 MiB 或单行过长）由适配器通过 `POST sidebar/api/fs.readPage` 逐页读取到 `eof`，拼接成全文后交给同一个查看器，从而正常渲染大 JSON/JSONL 而不是显示空文档。分页只在页签 `visible` 时启动，隐藏时中断在途读取；加载中显示进度，失败时显示错误和重试按钮。当该服务还提供 `registerTab` 时，会注册**JSON 粘贴**自定义侧边栏页签，用于不打开文件直接查看粘贴的 JSON。
 - `@deepseek-ai/dsh-client-ui-sidebar-documentpreview` — `ctx.documentPreviews.register(...)` 加 `sidebar.right.tab.document` 插槽内容，使树形视图也能在使用内置文档预览的宿主中工作。
 
 两者都通过 Cordis 可选服务注入声明（`ctx.inject(['documentPreviews'], ...)` 与 `ctx.inject(['betterSidebar'], ...)`）：服务可用时才执行注册回调，注册本身幂等，并通过 `scope.effect(...)` 在服务或插件卸载时释放全部注册。没有轮询定时器，即使只存在其中一个服务，插件也能启用。
