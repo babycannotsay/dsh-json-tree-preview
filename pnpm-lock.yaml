@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       json-tree-kit:
-        specifier: ^0.1.1
-        version: 0.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.1.3
+        version: 0.1.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.2
@@ -396,8 +396,8 @@ packages:
       canvas:
         optional: true
 
-  json-tree-kit@0.1.1:
-    resolution: {integrity: sha512-mVkXVJmRdvw6nz17AvvbLilFpLNaqORhGRBCgdfeGHfzwUI6pQdsOySafC5QUt94iQ9K1yLAXWygc4Va38HjAw==}
+  json-tree-kit@0.1.3:
+    resolution: {integrity: sha512-/9s8GyX79TkN2SGYeDMngzAVSqlLmAbBQwSU+fn9EMr9RYCa9/Jcl4eUnZLPezQA1oxwSAg6wXm5+hpwALZbgA==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -829,7 +829,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  json-tree-kit@0.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  json-tree-kit@0.1.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     optionalDependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)

@@ -41,6 +41,27 @@ function remount(content, props = {}) {
   return mount(content, props);
 }
 
+async function openMoreTool(container, selector) {
+  fireEvent.click(screen.getByRole('button', { name: 'More tools' }));
+  const item = await waitFor(() => {
+    const element = container.querySelector(selector);
+    assert.ok(element, 'expected ' + selector + ' in the More tools menu');
+    return element;
+  });
+  fireEvent.click(item);
+  return item;
+}
+
+async function openKeyInfo(container) {
+  await openMoreTool(container, '[data-key-summary-toggle]');
+  return waitFor(() => {
+    const card = container.querySelector('.json-tree-kit-ks');
+    assert.ok(card);
+    assert.equal(card.hidden, false, 'key info panel should be visible after opening it');
+    return card;
+  });
+}
+
 test('renders the tree, expands a branch and selects a scalar', async () => {
   mount({ alpha: 1, nested: { beta: 2 } });
   const tree = await screen.findByRole('tree');
@@ -67,8 +88,9 @@ test('filters the tree from the search box and jumps to a result', async () => {
   fireEvent.change(input, { target: { value: 'needle' } });
 
   await waitFor(() => {
-    assert.ok(container.querySelector('.json-tree-kit-results'));
-    assert.match(container.querySelector('.json-tree-kit-results-head').textContent, /1 matches/);
+    const panel = container.querySelector('[data-json-tree-search-results="true"]');
+    assert.ok(panel);
+    assert.match(panel.querySelector('[data-search-result-count]').textContent, /1 matches/);
   });
   const keyButton = (key) => within(screen.getByRole('tree')).queryByText('"' + key + '"');
   const rowOf = (key) => keyButton(key).closest('[role="treeitem"]');
@@ -187,7 +209,8 @@ test('disables and re-enables the table-view plugin from the plugin panel', asyn
   );
   assert.equal(Boolean(findRowTableIcon()), true);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Plugins' }));
+  fireEvent.click(screen.getByRole('button', { name: 'More tools' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Plugins' }));
   await waitFor(() => assert.equal(Boolean(container.querySelector('[data-json-tree-plugins="true"]')), true));
 
   const checkbox = screen.getByRole('checkbox', { name: 'Enable plugin: table-view' });
@@ -195,7 +218,9 @@ test('disables and re-enables the table-view plugin from the plugin panel', asyn
   fireEvent.click(checkbox);
   await waitFor(() => assert.equal(Boolean(findRowTableIcon()), false, 'table row icon should disappear after disabling'));
   assert.equal(checkbox.checked, false);
+  fireEvent.click(screen.getByRole('button', { name: 'More tools' }));
   assert.equal(screen.getByRole('button', { name: 'Plugins' }).getAttribute('aria-expanded'), 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'More tools' }));
 
   fireEvent.click(checkbox);
   await waitFor(() => assert.equal(Boolean(findRowTableIcon()), true, 'table row icon should return after re-enabling'));
@@ -218,6 +243,11 @@ test('switches between the tree and the source editor mode', async () => {
     assert.ok(tree, 'tree should render first');
 
     const sourceButton = screen.getByRole('button', { name: 'Source' });
+    assert.ok(sourceButton.querySelector('svg'), 'source button should keep its icon in the compact toolbar');
+    assert.equal(sourceButton.getAttribute('data-label-only'), null);
+    const viewModes = Array.from(sourceButton.closest('.json-tree-kit-viewswitch').querySelectorAll('[data-mode]'))
+      .map((button) => button.getAttribute('data-mode'));
+    assert.deepEqual(viewModes, ['tree', 'table', 'source', 'diff']);
     fireEvent.click(sourceButton);
     await waitFor(() => {
       assert.equal(Boolean(screen.queryByTestId('mock-editor')), true, 'mock host editor should mount');
@@ -272,20 +302,16 @@ test('keeps expanded branches and selection when returning from source mode', as
   }
 });
 
-test('key info panel and rule sections start collapsed, show JSON and reveal a hit', async () => {
+test('key info opens from More tools, rule sections start collapsed, show JSON and reveal a hit', async () => {
   const { container } = mount({ user: { name: 'Ann', id: 7 }, items: [{ price: 10 }, { price: 20 }], secret: 'hidden' });
   await screen.findByRole('tree');
-  const card = await waitFor(() => {
-    const element = container.querySelector('.json-tree-kit-ks');
-    assert.ok(element, 'key info panel should render');
-    return element;
-  });
+  assert.equal(container.querySelector('.json-tree-kit-ks').hidden, true, 'key info should start hidden');
+  const card = await openKeyInfo(container);
   const title = card.querySelector('.json-tree-kit-ks-title');
-  assert.equal(title.getAttribute('aria-expanded'), 'false', 'the panel should start collapsed');
+  assert.equal(title.getAttribute('aria-expanded'), 'true', 'opening Key info should expand the panel');
   assert.equal(Boolean(within(card).queryByText('$.user.name')), false);
   assert.match(title.textContent, /4 matches/);
 
-  fireEvent.click(title);
   const headers = () => Array.from(card.querySelectorAll('.json-tree-kit-ks-rulehead'));
   await waitFor(() => assert.ok(headers().length >= 3));
   assert.ok(headers().every((head) => head.getAttribute('aria-expanded') === 'false'));
@@ -328,12 +354,7 @@ test('key info panel and rule sections start collapsed, show JSON and reveal a h
 test('key info rule summaries render structured JSON for matched containers', async () => {
   const { container } = mount({ user: { name: 'Ann', id: 7 }, other: true });
   await screen.findByRole('tree');
-  const card = await waitFor(() => {
-    const element = container.querySelector('.json-tree-kit-ks');
-    assert.ok(element);
-    return element;
-  });
-  fireEvent.click(card.querySelector('.json-tree-kit-ks-title'));
+  const card = await openKeyInfo(container);
   fireEvent.click(within(card).getByRole('button', { name: 'Configure' }));
   const rows = () => Array.from(container.querySelectorAll('.json-tree-kit-ks-rule'));
   await waitFor(() => assert.ok(rows().length > 0));
@@ -356,6 +377,7 @@ test('editing key info rules updates the summary, flags invalid regex and persis
   const content = { user: { name: 'Ann' }, secret: 'hidden' };
   const { container } = mount(content);
   await screen.findByRole('tree');
+  await openKeyInfo(container);
   fireEvent.click(within(container.querySelector('.json-tree-kit-ks')).getByRole('button', { name: 'Configure' }));
   const rows = () => Array.from(container.querySelectorAll('.json-tree-kit-ks-rule'));
   await waitFor(() => assert.ok(rows().length > 0));
@@ -386,13 +408,8 @@ test('editing key info rules updates the summary, flags invalid regex and persis
   fireEvent.change(pattern(), { target: { value: 'secret' } });
   const second = remount(content);
   await screen.findByRole('tree');
-  const reloaded = await waitFor(() => {
-    const element = second.container.querySelector('.json-tree-kit-ks');
-    assert.ok(element);
-    return element;
-  });
-  assert.equal(reloaded.querySelector('.json-tree-kit-ks-title').getAttribute('aria-expanded'), 'false');
-  fireEvent.click(reloaded.querySelector('.json-tree-kit-ks-title'));
+  const reloaded = await openKeyInfo(second.container);
+  assert.equal(reloaded.querySelector('.json-tree-kit-ks-title').getAttribute('aria-expanded'), 'true');
   fireEvent.click(within(reloaded).getByRole('button', { name: /标识/ }));
   await waitFor(() => {
     assert.ok(within(reloaded).getByText('$.secret'), 'custom rules should survive a remount');
@@ -403,12 +420,7 @@ test('editing key info rules updates the summary, flags invalid regex and persis
 test('key info panel auto-applies structure templates and allows template switch', async () => {
   const { container } = mount([{ name: 'a', price: 1 }, { name: 'b', price: 2 }], { path: 'D:/tmp/list.json' });
   await screen.findByRole('tree');
-  const card = await waitFor(() => {
-    const element = container.querySelector('.json-tree-kit-ks');
-    assert.ok(element);
-    return element;
-  });
-  fireEvent.click(card.querySelector('.json-tree-kit-ks-title'));
+  const card = await openKeyInfo(container);
   fireEvent.click(within(card).getByRole('button', { name: /标识\/名称/ }));
   fireEvent.click(within(card).getByRole('button', { name: /数值/ }));
   await waitFor(() => {
@@ -459,7 +471,7 @@ test('key info supports path expressions and aggregated JSON', async () => {
   });
   await screen.findByRole('tree');
   const card = () => container.querySelector('.json-tree-kit-ks');
-  fireEvent.click(card().querySelector('.json-tree-kit-ks-title'));
+  await openKeyInfo(container);
   fireEvent.click(within(card()).getByRole('button', { name: 'Configure' }));
   const rows = () => Array.from(container.querySelectorAll('.json-tree-kit-ks-rule'));
   await waitFor(() => assert.ok(rows().length >= 6));
@@ -530,6 +542,7 @@ test('key info templates can be saved, deleted and imported', async () => {
   try {
     const { container } = mount({ user: { name: 'Ann' } });
     await screen.findByRole('tree');
+    await openKeyInfo(container);
     fireEvent.click(within(container.querySelector('.json-tree-kit-ks')).getByRole('button', { name: 'Configure' }));
     const panel = () => container.querySelector('.json-tree-kit-ks');
     const deleteButton = () => within(panel()).getByRole('button', { name: 'Delete template' });
@@ -628,6 +641,7 @@ test('key info supports manually adding a template and editing its match and rul
     const { container } = mount({ user: { name: 'Ann' } });
     await screen.findByRole('tree');
     const panel = () => container.querySelector('.json-tree-kit-ks');
+    await openKeyInfo(container);
     fireEvent.click(within(panel()).getByRole('button', { name: 'Configure' }));
     fireEvent.click(within(panel()).getByRole('button', { name: 'New template' }));
     await waitFor(() => {

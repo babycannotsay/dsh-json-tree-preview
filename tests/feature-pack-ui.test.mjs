@@ -66,7 +66,7 @@ test('query toolbar evaluates a JSONPath query and renders path/value pairs as a
     assert.ok(tree.textContent.includes('$.items[1].name'));
     assert.ok(tree.textContent.includes('"value"'));
     assert.ok(tree.textContent.includes('"b"'));
-    assert.equal(panel.querySelector('[data-query-path]'), null);
+    assert.equal(Boolean(panel.querySelector('[data-query-path]')), false);
     assert.equal(panel.querySelectorAll('button').length, 0);
   });
 });
@@ -80,7 +80,7 @@ test('query result JSON tree expands and collapses nested values', async () => {
     assert.ok(element);
     return element;
   });
-  assert.equal(within(tree).queryByText('"deep"'), null);
+  assert.equal(Boolean(within(tree).queryByText('"deep"')), false);
   const valueRow = within(tree).getByText('"value"').closest('[role="treeitem"]');
   assert.ok(valueRow);
   assert.equal(valueRow.getAttribute('aria-expanded'), 'false');
@@ -88,7 +88,7 @@ test('query result JSON tree expands and collapses nested values', async () => {
   await waitFor(() => assert.ok(within(tree).getByText('"deep"')));
   assert.equal(valueRow.getAttribute('aria-expanded'), 'true');
   fireEvent.keyDown(valueRow, { key: 'Enter' });
-  await waitFor(() => assert.equal(within(tree).queryByText('"deep"'), null));
+  await waitFor(() => assert.equal(Boolean(within(tree).queryByText('"deep"')), false));
   assert.equal(valueRow.getAttribute('aria-expanded'), 'false');
 });
 
@@ -107,7 +107,7 @@ test('query results with more than 2000 JSON nodes still render the interactive 
   });
   assert.ok(tree.querySelectorAll('[role="treeitem"]').length > 0);
   assert.ok(tree.textContent.includes('$.data.businessConfigDTO.typInfSnapList[0]'));
-  assert.equal(container.querySelector('[data-json-tree-query] pre'), null);
+  assert.equal(Boolean(container.querySelector('[data-json-tree-query] pre')), false);
 });
 
 test('query panel shows a readable error for malformed expressions', async () => {
@@ -130,7 +130,7 @@ test('query syntax help opens from the rightmost ? icon and Escape closes only t
   assert.ok(help);
   assert.ok(help.querySelector('svg'));
   assert.equal(help.textContent.trim(), '');
-  assert.equal(box.lastElementChild, help);
+  assert.equal(box.lastElementChild === help, true);
   assert.equal(help.getAttribute('aria-expanded'), 'false');
   fireEvent.click(help);
   await waitFor(() => assert.ok(container.querySelector('[data-json-tree-query-help-panel]')));
@@ -140,7 +140,7 @@ test('query syntax help opens from the rightmost ? icon and Escape closes only t
     assert.ok(panel.textContent.includes(token), 'help lists ' + token);
   }
   fireEvent.keyDown(document, { key: 'Escape' });
-  await waitFor(() => assert.equal(container.querySelector('[data-json-tree-query-help-panel]'), null));
+  await waitFor(() => assert.equal(Boolean(container.querySelector('[data-json-tree-query-help-panel]')), false));
   assert.equal(input.value, '$.items[*].name');
   assert.equal(help.getAttribute('aria-expanded'), 'false');
 });
@@ -155,7 +155,7 @@ test('selecting a node shows a Copy JSONPath footer action', async () => {
   try {
     const { container } = mount({ name: 'Ada' });
     const tree = await screen.findByRole('tree');
-    assert.equal(container.querySelector('[data-json-tree-query-copy-jsonpath]'), null);
+    assert.equal(Boolean(container.querySelector('[data-json-tree-query-copy-jsonpath]')), false);
     const row = within(tree).getByText('"name"').closest('[role="treeitem"]');
     assert.ok(row);
     fireEvent.click(row);
@@ -219,9 +219,9 @@ test('Generate JSONPath creates a numeric array filter and applies it to the que
     assert.ok(tree);
     assert.deepEqual(JSON.parse(tree.getAttribute('data-json')), [{ path: '$[1].taxFreeAmount', value: 150 }]);
     assert.ok(tree.textContent.includes('$[1].taxFreeAmount'));
-    assert.equal(queryPanel.querySelector('[data-query-path]'), null);
+    assert.equal(Boolean(queryPanel.querySelector('[data-query-path]')), false);
   });
-  assert.equal(container.querySelector('[data-json-tree-generate-panel]'), null);
+  assert.equal(Boolean(container.querySelector('[data-json-tree-generate-panel]')), false);
 });
 
 test('Generate JSONPath adapts to string, boolean and null values, including nested paths', async () => {
@@ -249,7 +249,7 @@ test('Generate JSONPath adapts to string, boolean and null values, including nes
   fireEvent.change(value, { target: { value: 'Ada' } });
   await waitFor(() => assert.equal(panel.querySelector('[data-json-tree-generate-preview]').textContent, '$.items[?(@.name == "Ada")].name'));
   fireEvent.click(within(tree).getByText('"active"'));
-  await waitFor(() => assert.equal(container.querySelector('[data-json-tree-generate-panel]'), null));
+  await waitFor(() => assert.equal(Boolean(container.querySelector('[data-json-tree-generate-panel]')), false));
   fireEvent.click(container.querySelector('[data-json-tree-generate-jsonpath]'));
   panel = await waitFor(() => {
     const el = container.querySelector('[data-json-tree-generate-panel]');
@@ -263,23 +263,23 @@ test('Generate JSONPath adapts to string, boolean and null values, including nes
   assert.equal(value.value, 'true');
   await waitFor(() => assert.equal(panel.querySelector('[data-json-tree-generate-preview]').textContent, '$.items[?(@.active == true)].active'));
   fireEvent.click(within(tree).getByText('"note"'));
-  await waitFor(() => assert.equal(container.querySelector('[data-json-tree-generate-panel]'), null));
+  await waitFor(() => assert.equal(Boolean(container.querySelector('[data-json-tree-generate-panel]')), false));
   fireEvent.click(container.querySelector('[data-json-tree-generate-jsonpath]'));
   panel = await waitFor(() => {
     const el = container.querySelector('[data-json-tree-generate-panel]');
     assert.ok(el);
     return el;
   });
-  assert.equal(panel.querySelector('[data-json-tree-generate-value]'), null);
+  assert.equal(Boolean(panel.querySelector('[data-json-tree-generate-value]')), false);
   assert.equal(panel.querySelector('[data-json-tree-generate-preview]').textContent, '$.items[?(@.note == null)].note');
   assert.equal(panel.querySelector('[data-json-tree-generate-apply]').disabled, false);
 });
 
-test('export bar offers JSON, CSV and YAML output', async () => {
+test('export menu offers JSON, JSONL/NDJSON, CSV/TSV and YAML output', async () => {
   const { container } = mount({ a: 1, b: 'x' });
   const select = await waitFor(() => container.querySelector('[data-export-format]'));
   const options = Array.from(select.querySelectorAll('option')).map((el) => el.value);
-  assert.deepEqual(options, ['json-pretty', 'json-min', 'csv', 'yaml']);
+  assert.deepEqual(options, ['json-pretty', 'json-min', 'jsonl', 'ndjson', 'csv', 'tsv', 'yaml']);
   assert.ok(container.querySelector('[data-export-copy]'));
   assert.ok(container.querySelector('[data-export-download]'));
 });
@@ -310,11 +310,11 @@ test('embedded JSON in selected strings renders a complete expandable tree', asy
   const panel = container.querySelector('[data-json-tree-strings]');
   assert.ok(panel.textContent.includes(big));
   assert.ok(!panel.textContent.includes('xxx…'));
-  assert.equal(panel.querySelector('[data-json-embedded-node="$.nested.deep.tail"]'), null);
-  assert.equal(panel.querySelector('[data-str-json-expand-all]'), null);
-  assert.equal(panel.querySelector('[data-str-json-collapse-all]'), null);
-  assert.equal(panel.querySelector('[data-str-json-copy-path]'), null);
-  assert.equal(panel.querySelector('[data-str-json-copy-value]'), null);
+  assert.equal(Boolean(panel.querySelector('[data-json-embedded-node="$.nested.deep.tail"]')), false);
+  assert.equal(Boolean(panel.querySelector('[data-str-json-expand-all]')), false);
+  assert.equal(Boolean(panel.querySelector('[data-str-json-collapse-all]')), false);
+  assert.equal(Boolean(panel.querySelector('[data-str-json-copy-path]')), false);
+  assert.equal(Boolean(panel.querySelector('[data-str-json-copy-value]')), false);
   const deepToggle = panel.querySelector('[data-json-embedded-node="$.nested.deep"] [data-str-json-toggle]');
   assert.ok(deepToggle);
   fireEvent.click(deepToggle);
@@ -325,7 +325,7 @@ test('embedded JSON in selected strings renders a complete expandable tree', asy
   });
   fireEvent.click(panel.querySelector('[data-json-embedded-node="$.nested.deep"] [data-str-json-toggle]'));
   await waitFor(() => {
-    assert.equal(container.querySelector('[data-json-embedded-node="$.nested.deep.tail"]'), null);
+    assert.equal(Boolean(container.querySelector('[data-json-embedded-node="$.nested.deep.tail"]')), false);
   });
 });
 
@@ -437,11 +437,12 @@ test('paste JSON modal renders pasted document and returns to original', async (
       assert.match(pasted.textContent, /pasted/);
       assert.match(pasted.textContent, /42/);
       // While a pasted document is open, the source editor of the original file is unreachable.
-      assert.equal(container.querySelector('[data-mode="source"]'), null);
+      assert.equal(Boolean(pasted.querySelector('[data-mode="source"]')), false);
+      assert.equal(Boolean(screen.queryByRole('button', { name: 'Source' })), false);
     });
     fireEvent.click(container.querySelector('[data-sidebar-paste-back]'));
     await waitFor(() => {
-      assert.equal(container.querySelector('[data-sidebar-pasted]'), null);
+      assert.equal(Boolean(container.querySelector('[data-sidebar-pasted]')), false);
       assert.match(container.textContent, /original/);
       assert.ok(container.querySelector('[data-mode="source"]'));
     });
@@ -471,8 +472,8 @@ test('paste tab lets JSON be viewed without opening a file first', async () => {
       const pasted = container.querySelector('[data-pasted-view]');
       assert.ok(pasted);
       assert.match(pasted.textContent, /standalone/);
-      assert.equal(container.querySelector('[data-mode="source"]'), null);
-      assert.equal(container.querySelector('[data-mode]'), null);
+      assert.equal(Boolean(container.querySelector('[data-mode="source"]')), false);
+      assert.equal(Boolean(screen.queryByRole('button', { name: 'Source' })), false);
     });
     fireEvent.click(container.querySelector('[data-paste-tab-edit]'));
     await waitFor(() => assert.ok(container.querySelector('[data-paste-modal]')));
@@ -491,6 +492,11 @@ test('paste tab lets JSON be viewed without opening a file first', async () => {
 test('schema plugin validates the current document and lists errors', async () => {
   const { container } = mount({ a: 'x' });
   await screen.findByRole('tree');
+  fireEvent.click(await waitFor(() => {
+    const button = container.querySelector('[data-toolbar-more]');
+    assert.ok(button);
+    return button;
+  }));
   const toggle = await waitFor(() => {
     const button = container.querySelector('[data-schema-toggle]');
     assert.ok(button);

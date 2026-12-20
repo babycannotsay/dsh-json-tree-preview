@@ -83,6 +83,39 @@ export interface ToolbarItem extends Record<string, unknown> {
   render?: (context: RenderContext) => ReactNode;
 }
 
+/** A page registered in the shared result dock below the tree (since kit 0.1.2). */
+export interface ResultDockItem extends Record<string, unknown> {
+  id?: string;
+  title?: string | ((context: RenderContext) => string);
+  label?: string;
+  order?: number;
+  /** Preferred pane while no pane has been explicitly activated. */
+  default?: boolean;
+  render?: (context: RenderContext) => ReactNode;
+}
+
+export interface ResultDockState {
+  activeId: string | null;
+  collapsed: boolean;
+  /** Explicit user height in pixels (96–900), or null for the default height. */
+  height: number | null;
+}
+
+export interface ResultDockController {
+  add(item: ResultDockItem): () => void;
+  subscribe(listener: () => void): () => void;
+  getState(): ResultDockState;
+  /** Activates a pane, expands the dock and marks the choice as explicit. */
+  activate(id: string): boolean;
+  collapse(): boolean;
+  expand(): boolean;
+  toggle(): boolean;
+  /** Sets a clamped pixel height; null resets to default; NaN returns false. */
+  setHeight(value: number | null): boolean;
+  reconcile(validIds?: readonly string[]): boolean;
+  getEntries(): ResultDockItem[];
+}
+
 export interface RowActionItem extends Record<string, unknown> {
   id: string;
   label?: string;
@@ -149,6 +182,7 @@ export interface PluginCore {
   readonly owner: string;
   readonly React: ReactLike;
   readonly h: CreateElement;
+  readonly storagePrefix: string;
   readonly prefix: string;
   classOf(name: string): string;
 
@@ -163,13 +197,16 @@ export interface PluginCore {
   selectNode(id: number, focus?: boolean): boolean;
   toggleNode(id: number): void;
   enterView(viewId: string, targetNodeId?: number | null): boolean;
+  /** Selects the shared Find bar's Filter / JSONPath mode and reveals it. */
+  setFindMode(mode: 'search' | 'filter' | 'query'): boolean;
   expandAll(): void;
   collapseAll(): void;
   expandToLevel(level: number): void;
   refreshTree(): void;
-  copy(text: string): void;
+  copy(text: string): boolean;
   scrollToTop(): void;
   getStorageKey(): string;
+  getPluginStorageKey(name: string): string;
   getSavedState(): unknown;
   patchState(patch: unknown): void;
   canLocateSource(): boolean;
@@ -183,6 +220,8 @@ export interface PluginCore {
   footer: { add(item: ToolbarItem): () => void };
   rowActions: { add(item: RowActionItem): () => void };
   panels: { add(item: PanelItem): () => void };
+  /** Shared result dock pages: value analysis, JSONPath, type generation, filter results. */
+  results: ResultDockController;
   viewModes: { add(item: ViewModeItem): () => void };
   modes: { add(item: ModeItem): () => void };
   keybindings: { add(item: KeybindingItem): () => void };
