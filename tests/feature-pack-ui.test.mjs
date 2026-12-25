@@ -67,7 +67,12 @@ test('query toolbar evaluates a JSONPath query and renders path/value pairs as a
     assert.ok(tree.textContent.includes('"value"'));
     assert.ok(tree.textContent.includes('"b"'));
     assert.equal(Boolean(panel.querySelector('[data-query-path]')), false);
-    assert.equal(panel.querySelectorAll('button').length, 0);
+    assert.deepEqual(
+      Array.from(panel.querySelectorAll('[data-json-tree-query-view]')).map((button) =>
+        button.getAttribute('data-json-tree-query-view'),
+      ),
+      ['tree', 'table'],
+    );
   });
 });
 
@@ -145,33 +150,16 @@ test('query syntax help opens from the rightmost ? icon and Escape closes only t
   assert.equal(help.getAttribute('aria-expanded'), 'false');
 });
 
-test('selecting a node shows a Copy JSONPath footer action', async () => {
-  const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
-  const writes = [];
-  Object.defineProperty(navigator, 'clipboard', {
-    configurable: true,
-    value: { writeText: (text) => { writes.push(text); return Promise.resolve(); } },
-  });
-  try {
-    const { container } = mount({ name: 'Ada' });
-    const tree = await screen.findByRole('tree');
-    assert.equal(Boolean(container.querySelector('[data-json-tree-query-copy-jsonpath]')), false);
-    const row = within(tree).getByText('"name"').closest('[role="treeitem"]');
-    assert.ok(row);
-    fireEvent.click(row);
-    const copy = await waitFor(() => {
-      const button = container.querySelector('[data-json-tree-query-copy-jsonpath]');
-      assert.ok(button);
-      return button;
-    });
-    assert.equal(copy.textContent, 'Copy JSONPath');
-    fireEvent.click(copy);
-    await waitFor(() => assert.deepEqual(writes, ['$.name']));
-    await waitFor(() => assert.match(copy.textContent, /Copied|已复制/));
-  } finally {
-    if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
-    else delete navigator.clipboard;
-  }
+test('selecting a node does not add a duplicate Copy JSONPath footer action', async () => {
+  const { container } = mount([{ name: 'Ada' }]);
+  const tree = await screen.findByRole('tree');
+  assert.equal(Boolean(container.querySelector('[data-json-tree-query-copy-jsonpath]')), false);
+  const row = within(tree).getByText('"name"').closest('[role="treeitem"]');
+  assert.ok(row);
+  fireEvent.click(row);
+  await waitFor(() => assert.ok(container.querySelector('[data-json-tree-generate-jsonpath]')));
+  assert.equal(Boolean(container.querySelector('[data-json-tree-query-copy-jsonpath]')), false);
+  assert.doesNotMatch(container.textContent, /Copy JSONPath|复制 JSONPath/);
 });
 
 test('Generate JSONPath creates a numeric array filter and applies it to the query', async () => {
@@ -240,7 +228,7 @@ test('Generate JSONPath adapts to string, boolean and null values, including nes
     return el;
   });
   const options = (root) => Array.from(root.querySelectorAll('[data-json-tree-generate-op] option')).map((el) => el.value);
-  assert.deepEqual(options(panel), ['>', '>=', '<', '<=', '==', '!=']);
+  assert.deepEqual(options(panel), ['>', '>=', '<', '<=', '==', '!=', '=~', '!~', 'in']);
   assert.equal(panel.querySelector('[data-json-tree-generate-op]').value, '==');
   let value = panel.querySelector('[data-json-tree-generate-value]');
   assert.ok(value);

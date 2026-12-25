@@ -1,12 +1,12 @@
 {
   "name": "dsh-json-tree-preview",
-  "version": "1.6.7",
+  "version": "1.6.8",
   "type": "module",
   "description": "DeepSeek Harness adapter for json-tree-kit: registers the standalone JSON/JSONL tree viewer in the right sidebar, document previews and paste tab, and provides the host-native source editor.",
   "license": "MIT",
   "types": "types/api.d.ts",
   "engines": {
-    "dsh": "^0.3.0-rc.2"
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
   },
   "repository": {
     "type": "git",
@@ -38,7 +38,7 @@
     "./icon": "./icon.svg"
   },
   "dependencies": {
-    "json-tree-kit": "^0.1.4"
+    "json-tree-kit": "^0.1.8"
   },
   "files": [
     "index.js",

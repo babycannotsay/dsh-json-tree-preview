@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "JSON 树形预览",
-    "description": "右侧栏打开 .json、.jsonc、.json5、.jsonl 和 .ndjson 文件时以可折叠的彩色树形展示；在 dsh-better-sidebar 中，大于 5 MiB 或含超长行的 JSON 文件也会先分页读取完整内容再解析（顺序分页、显示进度、隐藏页签时中断、失败可重试，非流式）。统一视图切换器提供树、表格、JSON 对比和可选的宿主源码编辑，查找栏在筛选与 JSONPath 查询之间切换。树下的共享结果停靠栏显示选中值解析（转义、HTML 实体、Base64/Base64URL、Hex、URL 编码、查询参数、Data URI、JWT、时间戳与 ISO 日期，递归解码并展示内嵌 JSON）、JSONPath 结果（树/表格）和类型生成（TypeScript interface / JSON Schema）。工具栏的导出菜单可按整份文档、选中子树、JSONPath 结果或表格筛选排序行导出 JSON/JSONL/NDJSON/YAML，数组或表格数据还可导出 CSV/TSV（支持拍平嵌套对象）；另支持彩虹括号、展开控制、键名排序、搜索（同时过滤表格行与对比差异行）、可配置的关键信息摘要面板（正则与路径表达式规则、模板自动匹配、新建、保存、导入导出、删除及内置模板重置，内置通用关键字段、接口响应、列表字段、配置摘要四个模板）、数组表格视图（列筛选、嵌套子表格、固定/拖拽调整列顺序与列宽、可选记住列布局、CSV/TSV 导出）、复制路径/值、在源码中定位、粘贴 JSON/JSONC/JSON5/JSONL 查看（含无需先打开文件的“JSON 粘贴”侧边栏页签）、JSON Schema 校验（非法定义与未支持关键字提示，面板内帮助与就地替代写法）、键盘导航、解析失败行列号与错误行、JSON 对比（文本行级 diff 支持加载本地文件与复制 unified diff 补丁，树级模式按键配对并列出新增/删除/修改/移动节点），以及可停用内置插件、添加本地脚本的插件面板。JSONPath 支持正则比较、length/match/search 等函数与过滤器内的根引用。"
+    "description": "右侧栏打开 .json、.jsonc、.json5、.jsonl 和 .ndjson 文件时以可折叠的彩色树形展示；在 dsh-better-sidebar 中，较大 JSON 文件会先分页读取完整内容再解析。支持树、数组表格与 JSON 对比视图、可选的宿主原生源码编辑、筛选与 JSONPath 查询，以及展示选中值解析、JSON 转义、查询结果、关键信息、类型生成和筛选结果的共享结果停靠栏。JSONPath 支持过滤表达式、正则比较、in、聚合函数、合并结果及面板内复制/导出；关键信息支持按结构签名自动匹配的模板、多行 JSONPath 标签、共享变量、表格/JSON/文本视图与 Zipkin 模板导入。另提供 JSON Schema 校验、导出/转换、插件面板、搜索、排序、复制辅助、粘贴 JSON 查看与键盘导航。"
   }
 }
