@@ -19,6 +19,7 @@ const result = await build({
   platform: 'browser',
   target: ['es2020'],
   external: ['react'],
+  minify: true,
   alias: {
     'react-dom/client': join(root, 'src', 'client', 'react-dom-client-stub.js'),
   },
