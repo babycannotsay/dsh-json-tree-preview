@@ -2,6 +2,8 @@
 
 在 DeepSeek Harness 右侧边栏打开 `.json`、`.jsonc`、`.json5`、`.jsonl` 或 `.ndjson` 文件时，把它渲染成**可折叠的树形视图**，而不是一大段文本。无法解析的文件会显示解析错误卡片，包含解析器报错、行列号以及带插入符（`^`）的问题行。JSON Lines 文件的每个非空行会渲染为一个节点。**大于 5 MiB 的 JSON 也能打开**：适配器会通过宿主的分页接口读完整份文件后再交给查看器（详见[大文件支持](#大文件支持)）。
 
+> 用着哪里别扭、想要什么功能，欢迎到[查看器主仓库反馈 / 提建议](https://github.com/babycannotsay/json-tree-kit/issues/new/choose)说一句；不确定算不算 Bug，也可以先到 [Discussions](https://github.com/babycannotsay/json-tree-kit/discussions) 聊聊。主仓库还有完整的功能说明和一个免安装的[在线 Demo](https://babycannotsay.github.io/json-tree-kit/)。
+
 [English README](README.md)
 
 ## 界面截图

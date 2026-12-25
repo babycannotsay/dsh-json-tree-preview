@@ -4,6 +4,8 @@
 
 Open a `.json`, `.jsonc`, `.json5`, `.jsonl` or `.ndjson` file in the DeepSeek Harness right sidebar and read it as a **collapsible tree** instead of a wall of text. Files that cannot be parsed show a parse-error card with the parser message, line/column and the offending line with a caret. JSON Lines files render one node per non-empty line. **JSON files larger than 5 MiB can be opened too**: the adapter pages the whole file through the host's paging endpoint before handing it to the viewer (see [Large files](#large-files)).
 
+> Something awkward, or a feature you wish existed? [Share feedback or an idea](https://github.com/babycannotsay/json-tree-kit/issues/new/choose) in the viewer's main repo — or drop by [Discussions](https://github.com/babycannotsay/json-tree-kit/discussions) if you're not sure it's a bug. That repo also has the full feature notes and a no-install [live demo](https://babycannotsay.github.io/json-tree-kit/).
+
 ## Screenshots
 
 | Tree view | Search and match highlighting |
