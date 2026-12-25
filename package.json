@@ -48,6 +48,7 @@
     "scripts/build-plugins.mjs",
     "cordis.patch.yml",
     "README.md",
+    "docs",
     "LICENSE",
     "locale/*.json",
     "icon.svg",

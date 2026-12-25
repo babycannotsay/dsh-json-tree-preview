@@ -1,0 +1,58 @@
+{
+  "store": "Orbit Coffee",
+  "version": 2,
+  "open": true,
+  "owner": {
+    "name": "Mina Chen",
+    "role": "manager",
+    "email": "mina@orbit.example"
+  },
+  "locations": [
+    {
+      "city": "Shanghai",
+      "seats": 28,
+      "rating": 4.8,
+      "open": true,
+      "tags": ["wifi", "pet friendly"]
+    },
+    {
+      "city": "Hangzhou",
+      "seats": 16,
+      "rating": 4.6,
+      "open": true,
+      "tags": ["takeaway"]
+    },
+    {
+      "city": "Chengdu",
+      "seats": 32,
+      "rating": 4.7,
+      "open": false,
+      "tags": ["wifi", "roastery"]
+    },
+    {
+      "city": "Shenzhen",
+      "seats": 22,
+      "rating": 4.5,
+      "open": true,
+      "tags": ["takeaway", "wifi"]
+    },
+    {
+      "city": "Beijing",
+      "seats": 18,
+      "rating": 4.9,
+      "open": true,
+      "tags": ["wifi", "quiet hours"]
+    }
+  ],
+  "menu": {
+    "espresso": 26,
+    "flat white": 32,
+    "pour over": 38,
+    "cold brew": 34
+  },
+  "flags": {
+    "acceptsReservations": true,
+    "hasRoastery": false
+  },
+  "updatedAt": "2026-12-25T09:30:00+08:00"
+}
